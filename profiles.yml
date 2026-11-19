@@ -1,0 +1,10 @@
+d2c_shopify:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "target/d2c_shopify.duckdb"
+      threads: 4
+      extensions:
+        - httpfs
+        - json

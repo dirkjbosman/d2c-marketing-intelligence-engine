@@ -1,0 +1,131 @@
+name: CI — dbt Pipeline + Quality Gates
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main]
+
+jobs:
+  pipeline:
+    name: Seed → Transform → Test → Causal → Validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      # Install core deps only — skip heavy causalml/xgboost in CI unless matrix flag set
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install \
+            "dbt-core>=1.8" \
+            "dbt-duckdb>=1.8" \
+            "duckdb>=1.0" \
+            "pandas>=2.2" \
+            "numpy>=1.26" \
+            "statsmodels>=0.14" \
+            "scipy>=1.13" \
+            "scikit-learn>=1.5" \
+            "matplotlib>=3.9" \
+            "faker>=25" \
+            "python-dateutil>=2.9" \
+            "pyarrow>=16"
+
+      # ── Stage 1: Generate synthetic mock data ─────────────────────────────
+      - name: Generate mock seed data
+        run: python data_generator/generate_mock_warehouse.py
+
+      - name: Verify seed CSVs created
+        run: |
+          echo "Seed files generated:"
+          ls -lh seeds/*.csv
+          wc -l seeds/*.csv
+
+      # ── Stage 2: dbt seed → run → test ────────────────────────────────────
+      - name: dbt seed (load CSVs into DuckDB)
+        run: dbt seed --profiles-dir .
+
+      - name: dbt run (build all 40+ models)
+        run: dbt run --profiles-dir .
+
+      - name: dbt test (quality gates + GDPR enforcement)
+        run: dbt test --profiles-dir .
+
+      # ── Stage 3: Validate Semantic Layer ──────────────────────────────────
+      - name: dbt docs generate (validate DAG + semantic model)
+        run: dbt docs generate --profiles-dir .
+
+      # ── Stage 4: Python causal models (Geo-Lift + Budget Allocator) ───────
+      # Note: causalml (X-Learner) skipped in CI — requires C++ build toolchain.
+      # Runs in full mode via `make causal` locally after `pip install causalml xgboost`.
+      - name: Run Geo-Lift DiD + Backtest (Section 3)
+        run: python python_models/01_geolift_and_backtest.py
+
+      - name: Run Cross-Country Synthetic Control (Section 3)
+        run: python python_models/02_cross_country_synth_control.py
+
+      - name: Run Adstock + Hill Budget Allocator (Section 4)
+        run: python python_models/04_adstock_hill_budget_allocator.py
+
+      - name: Run MCP Query Simulator (Section 5)
+        run: python python_models/05_mcp_query_simulator.py --non-interactive
+
+      # ── Stage 5: Security checks ───────────────────────────────────────────
+      - name: Check no credentials committed
+        run: |
+          # Fail if any real credential patterns are found in tracked files
+          if git grep -rE "(AKIA[A-Z0-9]{16}|service_account.*\.json|BEGIN (RSA|EC|OPENSSH) PRIVATE KEY)" -- \
+            ':!*.gitignore' ':!*.md'; then
+            echo "ERROR: Potential credentials found in tracked files"
+            exit 1
+          fi
+          echo "Security check passed: no credentials found in tracked files."
+
+      - name: Verify seeds are not tracked
+        run: |
+          if git ls-files seeds/*.csv 2>/dev/null | grep -q "\.csv"; then
+            echo "ERROR: Generated seed CSV files are tracked in git. Add seeds/*.csv to .gitignore."
+            exit 1
+          fi
+          echo "Seed CSV files are correctly gitignored."
+
+      # ── Stage 6: Upload artefacts ──────────────────────────────────────────
+      - name: Upload dbt docs as artefact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dbt-docs
+          path: target/
+          retention-days: 7
+
+      - name: Upload generated charts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostic-charts
+          path: assets/*.png
+          retention-days: 7
+
+  notify-summary:
+    name: Pipeline Summary
+    runs-on: ubuntu-latest
+    needs: pipeline
+    if: always()
+    steps:
+      - name: Report pipeline result
+        run: |
+          if [ "${{ needs.pipeline.result }}" == "success" ]; then
+            echo "✓ Full pipeline passed: Seed → dbt → Tests → Causal → Security"
+          else
+            echo "✗ Pipeline failed — check logs above for the failing stage"
+            exit 1
+          fi

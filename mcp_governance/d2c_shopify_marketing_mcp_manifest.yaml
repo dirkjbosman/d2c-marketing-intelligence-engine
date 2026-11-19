@@ -1,0 +1,127 @@
+# Section 5 — MCP Server Manifest (v3.0)
+# Governs all AI/MCP agent access to certified marketing marts.
+# Prevents LLM hallucination, PII leaks, raw ROAS exposure, and cost overruns.
+
+server_name: "d2c-shopify-marketing-mcp"
+version: "3.0.0"
+owner: "Marketing Analytics — Berlin HQ"
+contact: "marketing-analytics@example.com"
+
+# ── Runtime Guardrails ──────────────────────────────────────────────────────────
+runtime_guardrails:
+  execution_mode: "read_only_semantic_only"
+  disable_dbt_cli: true                    # Blocks dbt run/build/seed via MCP in production
+  allow_arbitrary_text_to_sql: false       # Forces agents through query_metrics / certified tools
+  max_bytes_billed_per_query: 536870912    # 512 MB BigQuery cost ceiling
+  require_tracking_health_check: true      # Auto-appends DATA QUALITY WARNING if capture_rate < 92%
+
+  row_level_security:
+    policy_column: "market_code"
+    enforcement: "compile_time_user_claims"
+    description: >
+      UK Country Manager only sees UK rows. HQ team sees all 14 markets.
+      Prevents cross-market margin leakage in natural-language query results.
+
+  gdpr_pii_blocklist:
+    - "sha256_email"
+    - "sha256_phone"
+    - "hashed_email"
+    - "hashed_phone"
+    - "client_ip_address"
+    - "shipping_postal_code"
+    - "external_id"
+
+  evidence_footer_policy:
+    always_attach:
+      - "semantic_model_version"
+      - "latest_connector_watermark_utc"
+      - "tracking_capture_rate_pct"   # From audit_tracking_integrity
+    example_footer: >
+      Data as of: 2026-11-18 06:14 UTC | Model: v1.4.2 | Tracking capture: 97.8%
+      ⚠ Figures are ex-VAT EUR, post-returns, Geo-Lift calibrated.
+
+# ── Certified MCP Tools (Sections 2–4) ─────────────────────────────────────────
+certified_mcp_tools:
+
+  # SECTION 2 — Unit Economics
+  - tool_name: "query_unit_economics_cm3"
+    backing_model: "marts.mart_daily_marketing_economics"
+    description: >
+      Query certified daily MER, POAS, CM2, CM3 (EUR ex-VAT), nCAC, Day-0 Payback
+      across 14 markets, product lines, and channels. NEVER use raw ad platform tables.
+    required_filters: ["date_day"]
+    certified_metrics:
+      - "mer (Marketing Efficiency Ratio)"
+      - "poas (Profit on Ad Spend)"
+      - "cm3_contribution_profit_eur"
+      - "ncac_eur (New Customer Acquisition Cost)"
+      - "day_0_payback_ratio"
+    example_prompts:
+      - "Compare German vs Norwegian Product POAS over the last 14 days"
+      - "What was our blended MER in Q3 2026?"
+      - "Show me nCAC trend for Meta Prospecting in DE"
+
+  # SECTION 2 — Anomaly Diagnosis
+  - tool_name: "query_daily_anomaly_diagnosis"
+    backing_model: "marts.rpt_daily_kpi_anomalies"
+    description: >
+      Automated What / Why / Action root-cause diagnosis. Checks tracking health
+      BEFORE attributing POAS drops to media performance. Returns structured alerts.
+    example_prompts:
+      - "Why did DE POAS drop yesterday?"
+      - "Show me today's anomaly alerts"
+      - "What markets need urgent attention this week?"
+
+  # SECTION 3 — Causal Priors
+  - tool_name: "query_causal_incrementality_priors"
+    backing_model: "staging.dim_channel_incrementality_priors"
+    description: >
+      Calibrated Geo-Lift iPOAS and CRM holdout multipliers for discounting
+      inflated platform-reported ROAS. Use to contextualize any ROAS figure.
+    example_prompts:
+      - "What is the true causal iPOAS for Meta Prospecting?"
+      - "How much of Affiliates revenue is incremental vs. voucher cannibalization?"
+
+  # SECTION 4 — Funnels
+  - tool_name: "query_configurator_funnel"
+    backing_model: "marts.rpt_configurator_funnel_by_market"
+    description: >
+      B2C on-site 3D premium product configurator, checkout, and payment approval conversion
+      rates by market. Separates Klarna credit rejection drops from UX issues.
+    example_prompts:
+      - "Why is Germany's checkout rate lower than Norway?"
+      - "What is the UK configurator drop-off rate?"
+      - "Show me payment approval rates by market"
+
+  # SECTION 4 — Creatives
+  - tool_name: "query_creative_cm3_performance"
+    backing_model: "marts.rpt_creative_cm3_performance"
+    description: >
+      Thumbstop rate, hold rate, fatigue flags, and geo-calibrated CM3 profit
+      by creative format and angle. Surfaces WINNER_SCALE vs FATIGUED_REFRESH_HOOK actions.
+    example_prompts:
+      - "Which creative angle has the highest CM3 in Germany?"
+      - "Show me fatigued Meta creatives that need a new hook"
+      - "Compare UGC vs static creative performance"
+
+  # SECTION 5 — Governance
+  - tool_name: "query_metric_reality_check"
+    backing_model: "marts.rpt_metric_reality_check"
+    description: >
+      Platform ROAS vs. Realized POAS vs. Causal iPOAS comparison table.
+      Use to challenge any metric from ad platform self-reported numbers.
+    example_prompts:
+      - "Show me which channels are over-reporting ROAS"
+      - "What is the gap between Google Brand reported ROAS and true iPOAS?"
+
+# ── Blocked Schemas (must never be queried by AI agents) ──────────────────────
+blocked_schemas:
+  - schema: "raw"
+    reason: "Raw seeds — un-normalized, no PII checks, inflated platform ROAS"
+  - schema: "staging"
+    exception: ["staging.dim_channel_incrementality_priors"]
+    reason: "Staging models lack governance tests and freshness SLAs"
+
+# ── Known-Answer Eval Suite Reference ─────────────────────────────────────────
+eval_suite_path: "tests/mcp_known_answer_evals.yaml"
+ci_requirement: "All evals must pass before merging semantic_marketing.yml changes"

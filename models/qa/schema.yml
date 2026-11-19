@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: audit_tracking_integrity
+    description: >
+      Daily tracking health, CAPI EMQ completeness, hybrid deduplication status,
+      and GDPR Consent Mode v2 compliance audit across all 14 D2C SHOPIFY markets.
+      Anchors on backend orders as ground truth; left-joins GA4 client-side and
+      sGTM server-side streams to surface coverage gaps and consent violations.
+    columns:
+      - name: transaction_id
+        description: "Backend order ID — primary deduplication key."
+        tests:
+          - unique
+          - not_null
+
+      - name: gdpr_violation_flag
+        description: >
+          MUST be FALSE for 100% of rows. TRUE means PII (hashed_email, hashed_phone,
+          fbc_cookie, or ttclid) was forwarded to ad platforms when ad_user_data = denied.
+          Triggers a P1 Slack alert and blocks the sGTM deploy pipeline.
+        tests:
+          - accepted_values:
+              values: [false]
+              config:
+                severity: error
+
+      - name: tracking_health_status
+        description: "Per-order stream coverage and event_id deduplication verdict."
+        tests:
+          - accepted_values:
+              values:
+                - '1_healthy_hybrid_deduped'
+                - '3_webhook_recovered_no_client_hit'
+              config:
+                severity: warn
+                warn_if: "> 10"
+
+      - name: affiliate_cannibalization_flag
+        description: >
+          TRUE when an affiliate postback fired despite the last non-direct click
+          being paid search/social. Indicates the affiliate suppression logic failed.
+
+  - name: audit_connector_freshness_sla
+    description: >
+      Monitors ingestion SLA compliance for all 9 marketing data connectors across 14 markets.
+      Flags CRITICAL_CONNECTOR_OFFLINE, SLA_BREACH_STALE_DATA, and WARNING_MISSING_MARKET_DATA.
+    columns:
+      - name: source_name
+        tests:
+          - not_null
+
+  - name: audit_connector_schema_drift
+    description: >
+      Detects silent API schema changes: missing ECB FX rates, ad naming convention drift
+      (breaking Section 4 creative parser), and unmapped UTM channel values.
+    columns:
+      - name: check_name
+        tests:
+          - not_null

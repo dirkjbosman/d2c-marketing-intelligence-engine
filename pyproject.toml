@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "d2c-shopify-marketing"
+version = "1.0.0"
+description = "End-to-end D2C marketing intelligence engine: tracking QA, CM3 unit economics, geo-lift incrementality, MMM budget allocation, MCP governance"
+requires-python = ">=3.11"
+dependencies = [
+    # dbt + DuckDB (runs locally without cloud credentials)
+    "dbt-core>=1.8",
+    "dbt-duckdb>=1.8",
+    "duckdb>=1.0",
+    # Data manipulation
+    "pandas>=2.2",
+    "numpy>=1.26",
+    # Statistics & causal inference
+    "statsmodels>=0.14",
+    "scipy>=1.13",
+    # Bayesian / causal ML (CausalML requires scikit-learn + xgboost)
+    "scikit-learn>=1.5",
+    "xgboost>=2.0",
+    "causalml>=0.15",
+    # Visualisation (matplotlib for Python causal model outputs only)
+    "matplotlib>=3.9",
+    # Utilities
+    "faker>=25",
+    "python-dateutil>=2.9",
+    "pyarrow>=16",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "ruff>=0.4",
+    "pre-commit>=3",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"

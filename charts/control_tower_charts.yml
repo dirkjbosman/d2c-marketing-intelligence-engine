@@ -1,0 +1,478 @@
+# Section 2–5 — dbt Charts: 14-Market Executive Control Tower
+# ============================================================
+# These chart definitions consume saved_queries from semantic_marketing.yml
+# and direct SQL from certified marts (DuckDB local / BigQuery production).
+#
+# Rendering:
+#   Local  → dbt docs generate && dbt docs serve  (DAG + metric explorer)
+#   Cloud  → dbt Cloud Explorer renders charts natively from these YAML specs
+#
+# Design principle: every chart must surface a *decision*, not just a number.
+# Each chart has an `interpretation` field explaining what a good vs bad result
+# looks like — this is what the AI agent (MCP) uses when narrating findings.
+
+version: 2
+
+charts:
+
+  # ── Tab 1: Executive POAS Heatmap ───────────────────────────────────────────
+
+  - name: poas_heatmap_14_markets
+    label: "POAS Heatmap — 14 Markets × Last 14 Days"
+    description: >
+      Break-even threshold = 1.00x POAS. Red = unprofitable (below 1.0).
+      Surfaces Norway > Germany economics and UK below break-even signal.
+    saved_query: sq_poas_by_market_14d
+    chart_type: heatmap
+    x_axis:
+      field: date_day
+      label: "Date"
+      grain: day
+    y_axis:
+      field: market_code
+      label: "Market"
+    color:
+      field: poas
+      label: "POAS"
+      scale:
+        type: diverging
+        midpoint: 1.0
+        low_color: "#d73027"    # Red = below break-even
+        mid_color: "#ffffbf"    # Yellow = at break-even
+        high_color: "#1a9850"   # Green = profitable
+    annotations:
+      - type: threshold_line
+        value: 1.0
+        label: "Break-even (1.0x)"
+        color: "#333333"
+    interpretation: >
+      POAS < 1.0 means paid media is destroying CM2 margin.
+      Norway (NO) should consistently outperform Germany (DE) due to lower VAT
+      impact on net revenue and higher ASP product mix.
+      UK (UK) below break-even warrants configurator funnel audit before media cut.
+
+  - name: cm3_weekly_waterfall
+    label: "Weekly CM3 Profit Waterfall — All Markets"
+    description: >
+      CM3 = CM2 minus all paid media spend. Shows net marketing profit trajectory.
+      Accessories cross-sell lift should appear 30 days after CRM voucher campaign.
+    saved_query: sq_cm3_weekly_by_product
+    chart_type: waterfall
+    x_axis:
+      field: date_day
+      label: "Week"
+      grain: week
+    y_axis:
+      field: cm3_total
+      label: "CM3 Profit (EUR)"
+      format: currency
+      currency: EUR
+    color:
+      field: product_category
+      label: "Product Line"
+      palette:
+        Premium Products: "#2166ac"
+        Garden_Furniture: "#66c2a5"
+        Accessories: "#fc8d62"
+    interpretation: >
+      Accessories CM3 is the leading indicator of CRM voucher program effectiveness.
+      A 10–20% CM3 lift in Accessories 4–6 weeks post-voucher confirms X-Learner
+      Persuadable targeting worked. Premium Product CM3 drop > 2 std dev triggers anomaly alert.
+
+  - name: mer_trend_all_markets
+    label: "MER Trend — Rolling 90 Days"
+    description: >
+      Marketing Efficiency Ratio = ex-VAT Net Revenue / Total Paid Spend.
+      Blended across all channels. Target > 4.0x for growth-stage D2C premium product brand.
+    saved_query: sq_poas_by_market_14d
+    chart_type: line
+    x_axis:
+      field: date_day
+      label: "Date"
+      grain: day
+    y_axis:
+      field: mer
+      label: "MER (x)"
+      format: decimal
+      decimal_places: 2
+    series:
+      field: market_code
+      label: "Market"
+    reference_lines:
+      - value: 4.0
+        label: "Target MER (4.0x)"
+        color: "#2ca02c"
+        style: dashed
+      - value: 2.5
+        label: "Warning threshold"
+        color: "#ff7f0e"
+        style: dotted
+    interpretation: >
+      MER < 2.5x in a market triggers budget hold review.
+      NOTE: MER is a blended vanity metric — do NOT use alone for channel decisions.
+      Always cross-reference with POAS (CM2-based) and causal iPOAS before cutting spend.
+
+
+  # ── Tab 2: Channel Reality Check ────────────────────────────────────────────
+
+  - name: channel_roas_reality_check
+    label: "Channel ROAS Reality Check — Platform vs Realized vs Causal"
+    description: >
+      Three-column comparison per channel: Platform-reported ROAS (vanity),
+      Realized POAS (CM2-based), and Geo-Lift calibrated causal iPOAS.
+      Governance verdict: OVERREPORTED / FAIR / UNDERREPORTED.
+    model: ref('rpt_metric_reality_check')
+    chart_type: grouped_bar
+    x_axis:
+      field: channel
+      label: "Channel"
+      sort: desc
+      sort_by: platform_reported_roas
+    y_axis:
+      field: value
+      label: "Return Multiple (x)"
+      format: decimal
+      decimal_places: 2
+    series:
+      field: metric_type
+      values:
+        - label: "Platform ROAS"
+          column: platform_reported_roas
+          color: "#d62728"
+        - label: "Realized POAS"
+          column: realized_poas
+          color: "#1f77b4"
+        - label: "Causal iPOAS"
+          column: causal_ipoas
+          color: "#2ca02c"
+    reference_lines:
+      - value: 1.0
+        label: "Break-even"
+        color: "#333333"
+    annotations:
+      - field: governance_verdict
+        type: badge
+        values:
+          OVERREPORTED: { color: "#d62728", icon: "⚠" }
+          FAIR: { color: "#2ca02c", icon: "✓" }
+          UNDERREPORTED: { color: "#1f77b4", icon: "↑" }
+    interpretation: >
+      Google Brand ROAS ~11x (platform) vs ~0.5x causal iPOAS → SEO cannibalization.
+      Affiliates 9.2x (platform) vs ~0.3x causal → last-click voucher cannibalization.
+      Meta Prospecting 2.1x (platform) vs 1.4x causal → 45-day consideration lag undervalued.
+      Decision: DO NOT scale Google Brand or Affiliates. DO defend Meta Prospecting budget.
+
+  - name: budget_vs_mpoas_scatter
+    label: "Budget Allocation vs Marginal POAS Scatter"
+    description: >
+      X = current weekly spend (EUR), Y = marginal POAS (d(CM2)/d(Spend)).
+      Channels above the equilibrium line are under-funded (scale up).
+      Channels below are saturated (cut or hold). Size = absolute CM3 contribution.
+    model: ref('mart_daily_marketing_economics')
+    chart_type: scatter
+    x_axis:
+      field: total_ad_spend_eur
+      label: "Weekly Spend (EUR)"
+      format: currency
+      currency: EUR
+      scale: log
+    y_axis:
+      field: poas
+      label: "Marginal POAS (d(CM2)/d(Spend))"
+      format: decimal
+      decimal_places: 2
+    size:
+      field: cm3_contribution_profit_eur
+      label: "CM3 Profit (EUR)"
+    color:
+      field: channel
+      label: "Channel"
+    reference_lines:
+      - y_value: 1.0
+        label: "mPOAS break-even"
+        color: "#d62728"
+        style: dashed
+    quadrant_labels:
+      top_left: "Under-funded — Scale Up"
+      top_right: "Well-funded & profitable"
+      bottom_left: "Low spend, low margin — Investigate"
+      bottom_right: "Over-funded — Cut / Reallocate"
+    interpretation: >
+      DE_Google_Brand should appear bottom-right (high spend, mPOAS < 1.0 → cut).
+      DE_Meta_TikTok_Pros should appear top-left (under-funded vs causal return → scale).
+      NO_SE_Growth_Mix should appear top-left with highest geo-lift calibrated POAS.
+
+
+  # ── Tab 3: Funnel Analysis ───────────────────────────────────────────────────
+
+  - name: configurator_funnel_by_market
+    label: "5-Step Configurator Funnel by Market"
+    description: >
+      PDP View → Configurator Start → Checkout → Payment Approval → Purchase.
+      Separates Klarna credit rejection drops from UX/intent issues.
+    model: ref('rpt_configurator_funnel_by_market')
+    chart_type: funnel
+    stages:
+      - field: pdp_sessions
+        label: "1. PDP View"
+      - field: config_starts
+        label: "2. Configurator Start"
+      - field: checkout_starts
+        label: "3. Checkout Initiated"
+      - field: payment_approved
+        label: "4. Payment Approved"
+      - field: purchase_completions
+        label: "5. Purchase Complete"
+    series:
+      field: market_code
+      label: "Market"
+      highlight: ["DE", "NO", "UK"]
+    annotations:
+      - stage: payment_approved
+        field: klarna_rejection_rate_pct
+        label: "Klarna rejection %"
+        threshold: 20.0
+        color: "#d62728"
+    interpretation: >
+      DE config-to-checkout ~38% (healthy). UK config-to-checkout ~18% (investigate UX or pricing).
+      DE Klarna approval ~61% — high rejection implies credit profile mismatch; consider Paypal/Stripe.
+      NO checkout-to-purchase ~79% (best in class — high intent, lower ASP friction).
+
+  - name: market_poas_vs_ncac_quadrant
+    label: "Market Quadrant: POAS vs nCAC"
+    description: >
+      X = nCAC (EUR, lower = better), Y = POAS (higher = better).
+      Top-left = best markets (high margin, low acquisition cost) → prioritize budget.
+      Bottom-right = worst markets → investigate before scaling.
+    saved_query: sq_b2b_vs_b2c_economics
+    chart_type: scatter
+    x_axis:
+      field: ncac
+      label: "nCAC (EUR)"
+      format: currency
+      currency: EUR
+      reverse: true
+    y_axis:
+      field: poas
+      label: "POAS (x)"
+      format: decimal
+      decimal_places: 2
+    labels:
+      field: market_code
+    size:
+      field: cm3_total
+      label: "CM3 Profit (EUR)"
+    reference_lines:
+      - y_value: 1.0
+        label: "POAS break-even"
+        color: "#d62728"
+        style: dashed
+    quadrant_labels:
+      top_left: "Scale — high POAS, low nCAC"
+      top_right: "Invest carefully — high POAS, expensive acquisition"
+      bottom_left: "Review — low POAS, cheap but unprofitable"
+      bottom_right: "Pause — low POAS, expensive acquisition"
+    interpretation: >
+      Norway (NO) expected top-left: high POAS (~1.6x), lower nCAC vs DE.
+      Germany (DE) expected top-right: healthy POAS (~1.3x), higher nCAC due to market size.
+      UK (UK) expected bottom: below break-even POAS — do NOT scale until funnel fixed.
+
+
+  # ── Tab 4: Creative Performance ─────────────────────────────────────────────
+
+  - name: creative_cm3_by_angle
+    label: "Creative Angle CM3 Performance — Fatigue Heatmap"
+    description: >
+      Geo-calibrated CM3 profit per creative angle (lifestyle, UGC, testimonial, etc.).
+      Fatigue flag triggers when 7d frequency > 3.5 AND thumbstop rate declines > 15%.
+      Action: WINNER_SCALE vs FATIGUED_REFRESH_HOOK.
+    model: ref('rpt_creative_cm3_performance')
+    chart_type: heatmap
+    x_axis:
+      field: creative_angle
+      label: "Creative Angle"
+    y_axis:
+      field: market_code
+      label: "Market"
+    color:
+      field: cm3_per_eur_spend
+      label: "CM3 / EUR Spend"
+      scale:
+        type: sequential
+        low_color: "#d73027"
+        high_color: "#1a9850"
+    annotations:
+      - field: action_flag
+        type: icon
+        values:
+          WINNER_SCALE: { icon: "🏆", color: "#2ca02c" }
+          FATIGUED_REFRESH_HOOK: { icon: "⚠", color: "#d62728" }
+          MONITOR: { icon: "👁", color: "#ff7f0e" }
+    interpretation: >
+      Lifestyle_Summer angle typically wins in NO/SE (outdoor season affinity).
+      UGC_Installation typically wins in DE (social proof for high-consideration purchase).
+      Any creative with thumbstop < 15% AND hold_rate < 20% → immediate hook refresh needed.
+
+  - name: thumbstop_vs_cm3_creative_scatter
+    label: "Thumbstop Rate vs CM3 Efficiency Scatter"
+    description: >
+      X = Thumbstop Rate (3s view / impressions), Y = CM3 / EUR Spend.
+      Top-right = creative gold: stops the scroll AND converts to margin.
+      Size = total impressions (reach proxy).
+    model: ref('rpt_creative_cm3_performance')
+    chart_type: scatter
+    x_axis:
+      field: thumbstop_rate_pct
+      label: "Thumbstop Rate (%)"
+      format: percent
+    y_axis:
+      field: cm3_per_eur_spend
+      label: "CM3 / EUR Spend"
+      format: decimal
+      decimal_places: 3
+    size:
+      field: total_impressions
+      label: "Impressions"
+    color:
+      field: creative_format
+      label: "Format"
+      palette:
+        Video_Reel: "#1f77b4"
+        Static_Image: "#ff7f0e"
+        Carousel: "#2ca02c"
+        Story_Vertical: "#d62728"
+        UGC_Raw: "#9467bd"
+    labels:
+      field: creative_id
+      show_on: outliers_only
+    interpretation: >
+      UGC Raw format tends to cluster top-right (high thumbstop + strong CM3).
+      Static Image often bottom-right (poor thumbstop despite decent CM3 — retargeting signal).
+      Video Reel with thumbstop < 15% despite high spend → immediate creative refresh.
+
+
+  # ── Tab 5: Tracking Health ───────────────────────────────────────────────────
+
+  - name: tracking_capture_rate_trend
+    label: "Tracking Capture Rate — Daily Trend (Target: ≥92%)"
+    description: >
+      Backend webhook vs GA4 event match rate. Below 92% triggers DATA QUALITY WARNING
+      on all MCP agent responses. Separates consent-declined from genuine tracking loss.
+    model: ref('audit_tracking_integrity')
+    chart_type: line
+    x_axis:
+      field: event_date
+      label: "Date"
+      grain: day
+    y_axis:
+      field: tracking_capture_rate_pct
+      label: "Tracking Capture Rate (%)"
+      format: percent
+      min: 70
+      max: 100
+    series:
+      field: market_code
+      label: "Market"
+    reference_lines:
+      - value: 92.0
+        label: "92% SLA threshold"
+        color: "#d62728"
+        style: solid
+      - value: 97.0
+        label: "Target (97%)"
+        color: "#2ca02c"
+        style: dashed
+    threshold_bands:
+      - from: 0
+        to: 92
+        color: "#ffcccc"
+        label: "Below SLA — audit sGTM"
+      - from: 92
+        to: 97
+        color: "#fff9cc"
+        label: "Acceptable"
+      - from: 97
+        to: 100
+        color: "#ccffcc"
+        label: "Target"
+    interpretation: >
+      DE capture rate drop below 92% → check sGTM container health BEFORE diagnosing media.
+      Consent-declined events are EXCLUDED from denominator (GDPR-compliant).
+      Sudden drop in a single market = sGTM tag failure. Gradual decline = browser tracking erosion.
+
+  - name: connector_sla_status
+    label: "Data Connector SLA Status — 9 Sources"
+    description: >
+      Freshness SLA for all upstream connectors. Red = breached (data older than SLA).
+      Green = within SLA. Triggers Slack alert and blocks dbt model runs.
+    model: ref('audit_connector_freshness_sla')
+    chart_type: status_grid
+    rows:
+      field: connector_name
+      label: "Connector"
+    columns:
+      field: sla_status
+      label: "Status"
+    color:
+      field: sla_status
+      values:
+        OK: "#2ca02c"
+        BREACHED: "#d62728"
+        WARNING: "#ff7f0e"
+    annotations:
+      - field: hours_since_last_load
+        label: "Hours stale"
+        show_on: BREACHED
+    interpretation: >
+      TikTok FR connector historically highest SLA breach rate (rate limit + FR legal constraints).
+      If Shopify connector breaches SLA → all CM3/POAS numbers stale → block media decisions.
+      sGTM event connector breach > 2h → triggers tracking capture rate degradation.
+
+
+  # ── Tab 6: Anomaly Alerts ────────────────────────────────────────────────────
+
+  - name: daily_anomaly_alerts_table
+    label: "Today's KPI Anomaly Alerts — What / Why / Action"
+    description: >
+      Z-score based anomaly detection on CM3, POAS, and tracking capture rate.
+      Root-cause diagnosis checks tracking health FIRST before attributing to media.
+    model: ref('rpt_daily_kpi_anomalies')
+    chart_type: table
+    columns:
+      - field: market_code
+        label: "Market"
+        width: 60
+      - field: anomaly_metric
+        label: "Metric"
+        width: 100
+      - field: current_value
+        label: "Current"
+        format: auto
+        width: 80
+      - field: z_score
+        label: "Z-Score"
+        format: decimal
+        decimal_places: 1
+        width: 70
+        conditional_format:
+          - { min: -999, max: -2.0, color: "#ffcccc" }
+          - { min: 2.0,  max: 999,  color: "#ffcccc" }
+      - field: root_cause_hypothesis
+        label: "Root Cause"
+        width: 300
+      - field: recommended_action
+        label: "Recommended Action"
+        width: 300
+      - field: tracking_flag
+        label: "⚠ Tracking"
+        width: 80
+        conditional_format:
+          - { value: true, color: "#ff4444", icon: "⚠ LOW CAPTURE" }
+          - { value: false, color: "#44aa44", icon: "✓" }
+    sort:
+      - field: z_score
+        direction: desc
+    interpretation: >
+      If tracking_flag = true for a market, the anomaly may be a data pipeline issue,
+      NOT a media performance issue. Audit sGTM BEFORE cutting campaign budgets.
+      Z-score > 2.5 = 2 standard deviations from 28-day rolling mean → requires action.

@@ -1,0 +1,103 @@
+name: 'd2c_shopify_marketing'
+version: '1.0.0'
+config-version: 2
+
+profile: 'd2c_shopify'
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+seeds:
+  d2c_shopify_marketing:
+    +schema: raw
+    raw_shopify_orders:
+      +column_types:
+        created_at: timestamp
+        is_new_customer: boolean
+        is_returned: boolean
+        net_revenue_ex_vat_eur: double
+        cogs_eur: double
+        outbound_shipping_eur: double
+        return_shipping_eur: double
+        payment_gateway_fee_eur: double
+        restocking_loss_eur: double
+        cm2_profit_eur: double
+    raw_ga4_events:
+      +column_types:
+        event_timestamp: bigint
+        ecommerce_value: double
+        same_session_cm2_eur: double
+        cross_device_30d_cm2_eur: double
+        configurator_saved_or_sample_ordered: boolean
+        engaged_session_flag: boolean
+    raw_sgtm_purchase_events:
+      +column_types:
+        event_timestamp: timestamp
+        net_value_ex_vat: double
+        is_new_customer: boolean
+        affiliate_postback_fired: boolean
+    raw_ad_spend_daily:
+      +column_types:
+        date_day: date
+        spend_eur: double
+        clicks: bigint
+        impressions: bigint
+        platform_purchases: bigint
+        platform_reported_gross_rev_eur: double
+    raw_ad_creative_daily:
+      +column_types:
+        date_day: date
+        spend_eur: double
+        impressions: bigint
+        video_3s_views: bigint
+        video_thruplays: bigint
+        platform_purchases: bigint
+    raw_weather_daily:
+      +column_types:
+        date_day: date
+        max_temp_celsius: double
+    raw_geo_experiment_units:
+      +column_types: {}
+    raw_channel_incrementality_priors:
+      +column_types:
+        geolift_calibration_multiplier: double
+        geolift_ipoas: double
+    raw_ingestion_logs:
+      +column_types:
+        loaded_at_utc: timestamp
+        rows_loaded_last_24h: bigint
+        active_markets_reported: bigint
+    raw_erp_inventory:
+      +column_types:
+        available_stock_units: bigint
+        estimated_delivery_lead_days: bigint
+        daily_avg_spend_7d_eur: double
+
+models:
+  d2c_shopify_marketing:
+    staging:
+      +schema: staging
+      +materialized: view
+    qa:
+      +schema: qa
+      +materialized: table
+    marts:
+      core_economics:
+        +schema: marts
+        +materialized: table
+      experiments:
+        +schema: marts
+        +materialized: table
+      growth:
+        +schema: marts
+        +materialized: table
+      governance:
+        +schema: marts
+        +materialized: table

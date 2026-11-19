@@ -1,0 +1,266 @@
+version: 2
+
+# Section 2 — MetricFlow Semantic Layer
+# Governs MER, POAS, CM3, nCAC, and Day-0 Payback across dbt Charts and MCP agents.
+# Synonyms enable natural-language queries without metric drift.
+
+semantic_models:
+  - name: marketing_economics
+    description: >
+      Certified daily marketing unit economics (ex-VAT, EUR) across all 14 D2C SHOPIFY markets,
+      product lines (Premium Products, Garden_Furniture, Accessories), B2C/B2B segments, and channels.
+    model: ref('mart_daily_marketing_economics')
+    defaults:
+      agg_time_dimension: date_day
+    entities:
+      - name: market_product_channel_day
+        type: primary
+        expr: "market_code || '_' || product_category || '_' || channel || '_' || CAST(date_day AS VARCHAR)"
+    dimensions:
+      - name: date_day
+        type: time
+        type_params:
+          time_granularity: day
+      - name: market_code
+        type: categorical
+        description: "ISO-3166 country code across D2C SHOPIFY's 14 markets (DE, NO, SE, UK, FR, NL, BE, AT, CH, DK, FI, US, PL, ES)."
+      - name: product_category
+        type: categorical
+        description: "Primary product line: Premium Products, Garden_Furniture, or Accessories."
+      - name: customer_segment
+        type: categorical
+        description: "Buyer type: B2C (residential) or B2B (hospitality/commercial)."
+      - name: channel
+        type: categorical
+        description: "Marketing channel: Google_NonBrand, Google_Brand, Meta_Prospecting, Meta_Retargeting, TikTok, SEO_NonBrand, Email_CRM, Affiliates, Direct."
+    measures:
+      - name: net_revenue
+        agg: sum
+        expr: realized_net_revenue_eur
+        description: "Ex-VAT net revenue in EUR, post-returns."
+      - name: cm2_profit
+        agg: sum
+        expr: cm2_pre_marketing_eur
+        description: "Contribution Margin 2: net revenue minus COGS, outbound freight, payment gateway fees, and return penalties."
+      - name: new_cust_cm2_profit
+        agg: sum
+        expr: new_customer_cm2_eur
+        description: "CM2 from first-time buyers only — used for nCAC payback calculation."
+      - name: cm3_profit
+        agg: sum
+        expr: cm3_contribution_profit_eur
+        description: "Contribution Margin 3: CM2 minus total paid media spend."
+      - name: ad_spend
+        agg: sum
+        expr: total_ad_spend_eur
+        description: "Total paid media spend in EUR."
+      - name: new_orders
+        agg: sum
+        expr: new_customer_orders
+        description: "Count of first-time buyers."
+
+metrics:
+  - name: mer
+    label: "Marketing Efficiency Ratio (MER)"
+    description: "Blended Net Revenue (ex-VAT EUR) divided by Total Paid Media Spend across all channels."
+    synonyms:
+      - "blended roas"
+      - "marketing efficiency"
+      - "revenue to spend ratio"
+      - "total roas"
+    type: ratio
+    type_params:
+      numerator: net_revenue
+      denominator: ad_spend
+
+  - name: poas
+    label: "Profit on Ad Spend (POAS)"
+    description: >
+      Contribution Margin 2 (CM2) divided by Total Ad Spend. Break-even threshold = 1.00x.
+      Preferred over platform ROAS because it deducts COGS, freight, payment fees, and return costs.
+    synonyms:
+      - "profit roas"
+      - "margin roas"
+      - "contribution margin return"
+      - "cm2 roas"
+    type: ratio
+    type_params:
+      numerator: cm2_profit
+      denominator: ad_spend
+
+  - name: ncac
+    label: "New Customer Acquisition Cost (nCAC)"
+    description: "Total Paid Media Spend divided by First-Time Buyers."
+    synonyms:
+      - "new customer cac"
+      - "acquisition cost"
+      - "cost per new customer"
+    type: ratio
+    type_params:
+      numerator: ad_spend
+      denominator: new_orders
+
+  - name: day_0_payback_ratio
+    label: "Day-0 Contribution Payback Ratio"
+    description: >
+      First-order CM2 from new customers divided by Ad Spend.
+      >= 1.00x means immediate payback on first purchase before any accessory cross-sell LTV.
+    synonyms:
+      - "cac payback"
+      - "first order payback"
+      - "payback ratio"
+      - "day zero payback"
+    type: ratio
+    type_params:
+      numerator: new_cust_cm2_profit
+      denominator: ad_spend
+
+  - name: cm3_total
+    label: "Total Contribution Margin 3 (CM3)"
+    description: "Net marketing profit in EUR: CM2 minus all paid media spend."
+    synonyms:
+      - "marketing profit"
+      - "net contribution margin"
+      - "cm3 profit"
+    type: simple
+    type_params:
+      measure: cm3_profit
+
+# ── Saved Queries (dbt Charts data sources) ────────────────────────────────────
+# Each saved_query feeds one or more chart definitions in charts/control_tower_charts.yml.
+# Run locally: dbt sl query --metrics poas --group-by market_code --profiles-dir .
+
+saved_queries:
+
+  - name: sq_poas_by_market_14d
+    label: "POAS by Market — Last 14 Days"
+    description: >
+      Core executive scorecard: Profit on Ad Spend per market for the rolling 14-day window.
+      Norway vs Germany comparison surfaces the key budget re-allocation story.
+    query_params:
+      metrics:
+        - poas
+        - cm3_total
+        - mer
+      group_by:
+        - Dimension('marketing_economics__market_code')
+        - TimeDimension('marketing_economics__date_day', 'day')
+      where:
+        - "{{ TimeDimension('marketing_economics__date_day', 'day') }} >= dateadd('day', -14, current_date)"
+    exports:
+      - name: poas_by_market_14d
+        config:
+          alias: poas_by_market_14d
+          export_as: table
+
+  - name: sq_channel_poas_waterfall
+    label: "Channel POAS Waterfall — Platform vs Realized vs Causal"
+    description: >
+      Three-tier ROAS reality check per channel: Platform-reported, Realized POAS,
+      and Geo-Lift calibrated causal iPOAS. Surfaces Google Brand vanity ROAS
+      and Affiliates voucher cannibalization.
+    query_params:
+      metrics:
+        - poas
+        - ad_spend
+      group_by:
+        - Dimension('marketing_economics__channel')
+        - Dimension('marketing_economics__market_code')
+      where:
+        - "{{ TimeDimension('marketing_economics__date_day', 'day') }} >= dateadd('day', -30, current_date)"
+        - "Dimension('marketing_economics__market_code') = 'DE'"
+    exports:
+      - name: channel_poas_waterfall
+        config:
+          alias: channel_poas_waterfall
+          export_as: table
+
+  - name: sq_ncac_trend_7d_rolling
+    label: "nCAC Rolling 7-Day Trend by Channel"
+    description: >
+      New Customer Acquisition Cost trend — identifies when paid acquisition
+      becomes unprofitable versus organic/SEO baseline.
+    query_params:
+      metrics:
+        - ncac
+        - day_0_payback_ratio
+        - new_orders
+      group_by:
+        - Dimension('marketing_economics__channel')
+        - Dimension('marketing_economics__market_code')
+        - TimeDimension('marketing_economics__date_day', 'week')
+      where:
+        - "{{ TimeDimension('marketing_economics__date_day', 'day') }} >= dateadd('day', -90, current_date)"
+    exports:
+      - name: ncac_trend_7d_rolling
+        config:
+          alias: ncac_trend_7d_rolling
+          export_as: table
+
+  - name: sq_cm3_weekly_by_product
+    label: "Weekly CM3 Profit by Product Category"
+    description: >
+      Premium Products vs Garden_Furniture vs Accessories CM3 trend.
+      Accessories cross-sell uplift visible post-CRM voucher trigger.
+    query_params:
+      metrics:
+        - cm3_total
+        - poas
+      group_by:
+        - Dimension('marketing_economics__product_category')
+        - Dimension('marketing_economics__market_code')
+        - TimeDimension('marketing_economics__date_day', 'week')
+      where:
+        - "{{ TimeDimension('marketing_economics__date_day', 'day') }} >= dateadd('day', -90, current_date)"
+    exports:
+      - name: cm3_weekly_by_product
+        config:
+          alias: cm3_weekly_by_product
+          export_as: table
+
+  - name: sq_b2b_vs_b2c_economics
+    label: "B2B vs B2C Segment Unit Economics"
+    description: >
+      B2B hospitality segment vs B2C residential: nCAC, POAS, and CM3 comparison.
+      B2B has higher order value and CM2 but longer sales cycle.
+    query_params:
+      metrics:
+        - poas
+        - ncac
+        - cm3_total
+        - day_0_payback_ratio
+      group_by:
+        - Dimension('marketing_economics__customer_segment')
+        - Dimension('marketing_economics__market_code')
+        - TimeDimension('marketing_economics__date_day', 'month')
+    exports:
+      - name: b2b_vs_b2c_economics
+        config:
+          alias: b2b_vs_b2c_economics
+          export_as: table
+
+
+exposures:
+  - name: exec_14_market_cm3_control_tower
+    label: "14-Market Executive CM3 & POAS Control Tower (dbt Charts)"
+    type: dashboard
+    maturity: high
+    url: "charts/control_tower_charts.yml"
+    description: >
+      dbt Charts definitions for the executive control tower.
+      Renders in dbt Cloud Explorer or locally via: dbt docs generate && dbt docs serve.
+      Charts defined in charts/control_tower_charts.yml consume saved_queries above.
+    owner:
+      name: Marketing Analytics
+      email: marketing-analytics@example.com
+    depends_on:
+      - ref('mart_daily_marketing_economics')
+      - ref('rpt_daily_kpi_anomalies')
+      - ref('rpt_metric_reality_check')
+      - ref('rpt_configurator_funnel_by_market')
+      - ref('rpt_creative_cm3_performance')
+      - metric('mer')
+      - metric('poas')
+      - metric('ncac')
+      - metric('day_0_payback_ratio')
+      - metric('cm3_total')
