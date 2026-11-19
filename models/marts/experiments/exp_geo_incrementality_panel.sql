@@ -44,7 +44,7 @@ geo_orders AS (
         ON o.market_code = g.market_code
         AND (
             g.postal_prefix_2d IS NULL
-            OR LEFT(o.shipping_postal_code, 2) = g.postal_prefix_2d
+            OR LEFT(CAST(o.shipping_postal_code AS VARCHAR), 2) = g.postal_prefix_2d
         )
     WHERE o.customer_segment = 'B2C'
     GROUP BY 1, 2, 3, 4, 5

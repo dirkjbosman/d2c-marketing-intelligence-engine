@@ -18,7 +18,7 @@ WITH platform_summary AS (
 
 realized_channel_cm2 AS (
     SELECT
-        stitched_channel_group AS channel_group,
+        channel AS channel_group,
         SUM(cm2_pre_marketing_eur) AS realized_cm2_ex_vat_eur
     FROM {{ ref('mart_daily_marketing_economics') }}
     WHERE date_day >= CURRENT_DATE - INTERVAL '30' DAY

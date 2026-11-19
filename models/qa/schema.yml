@@ -21,7 +21,8 @@ models:
           Triggers a P1 Slack alert and blocks the sGTM deploy pipeline.
         tests:
           - accepted_values:
-              values: [false]
+              arguments:
+                values: [false]
               config:
                 severity: error
 
@@ -29,9 +30,10 @@ models:
         description: "Per-order stream coverage and event_id deduplication verdict."
         tests:
           - accepted_values:
-              values:
-                - '1_healthy_hybrid_deduped'
-                - '3_webhook_recovered_no_client_hit'
+              arguments:
+                values:
+                  - '1_healthy_hybrid_deduped'
+                  - '3_webhook_recovered_no_client_hit'
               config:
                 severity: warn
                 warn_if: "> 10"

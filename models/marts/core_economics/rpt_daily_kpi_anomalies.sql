@@ -38,7 +38,7 @@ recent_3d AS (
     SELECT
         market_code,
         product_category,
-        SUM(cm3_eur) AS recent_cm3_eur,
+        SUM(cm3_contribution_profit_eur) AS recent_cm3_eur,
         SUM(cm2_pre_marketing_eur) / NULLIF(SUM(total_ad_spend_eur), 0) AS recent_poas,
         SUM(total_ad_spend_eur) / NULLIF(SUM(total_paid_clicks), 0) AS recent_cpc,
         SUM(returned_orders) * 1.0 / NULLIF(SUM(total_orders), 0) AS recent_return_rate,

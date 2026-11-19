@@ -143,7 +143,7 @@ SELECT
     -- G. Pipeline latency (seconds between client hit and webhook settlement)
     CASE
         WHEN f.client_timestamp IS NOT NULL AND s.server_timestamp IS NOT NULL
-        THEN CAST(EPOCH(s.server_timestamp) - EPOCH(f.client_timestamp) AS INTEGER)
+        THEN CAST(EPOCH(s.server_timestamp) - EPOCH(f.client_timestamp) AS BIGINT)
         ELSE NULL
     END AS client_to_webhook_latency_sec
 

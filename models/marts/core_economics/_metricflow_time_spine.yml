@@ -1,0 +1,11 @@
+version: 2
+
+models:
+  - name: _metricflow_time_spine
+    description: "MetricFlow time spine: contiguous daily dates 2024-01-01 → 2027-12-31."
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        description: "Calendar date — primary time dimension for all MetricFlow queries."
+        granularity: day
