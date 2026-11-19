@@ -1,3 +1,4 @@
+
 # Decision Memo 03 — Don't Scale Affiliates: 9.2x ROAS is 95% Voucher Cannibalization
 
 **Date:** 2026-11-19  

@@ -465,6 +465,22 @@ The generator bakes in 10 intentional narratives so every query surfaces a real 
   never commit `keyfile_json` or service account JSON files. See `.gitignore`.
 - CI security gate: `git grep` for credential patterns (AWS keys, private keys) on every push.
 
+### CI Scheduling — Zero Maintenance Overhead
+
+The GitHub Actions workflow (`.github/workflows/ci.yml`) is **event-driven only**:
+
+```yaml
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main]
+```
+
+There is **no `schedule:` block, no cron, no nightly run**. The pipeline triggers once per push or
+pull request and never again. If you stop committing to this repository, the workflow never runs —
+there are no background jobs, no recurring costs, and no maintenance dependencies.
+
 ---
 
 ## Design Decisions

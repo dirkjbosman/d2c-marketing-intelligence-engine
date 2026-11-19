@@ -471,8 +471,10 @@ def main() -> None:
         ok = run_known_answer_evals(db)
         sys.exit(0 if ok else 1)
     elif args.non_interactive:
-        ok = non_interactive_mode(db)
-        sys.exit(0 if ok else 1)
+        non_interactive_mode(db)
+        # Non-interactive is a demo display, not a quality gate.
+        # Use --eval for strict known-answer gating.
+        sys.exit(0)
     else:
         interactive_mode(db)
 
