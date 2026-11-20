@@ -118,7 +118,7 @@ def main():
             # Pull last 30d actual spend to validate parameter calibration
             actual = db.execute("""
                 SELECT channel, SUM(total_ad_spend_eur) / 4.3 AS weekly_spend_eur
-                FROM marts.mart_daily_marketing_economics
+                FROM main_marts.mart_daily_marketing_economics
                 WHERE date_day >= CURRENT_DATE - INTERVAL '30' DAY
                 GROUP BY 1
             """).df()

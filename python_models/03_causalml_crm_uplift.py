@@ -39,7 +39,7 @@ def load_holdout_data(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                first_product_net_value_eur, days_since_delivery,
                configurator_revisit_count_30d, local_avg_temp_celsius,
                realized_addon_cm2_eur
-        FROM marts.exp_crm_holdout_users
+        FROM main_marts.exp_crm_holdout_users
     """).df()
 
 

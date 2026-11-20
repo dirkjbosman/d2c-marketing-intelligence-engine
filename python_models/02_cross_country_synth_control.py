@@ -26,7 +26,7 @@ np.random.seed(10)
 def load_nordic_panel(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     return db.execute("""
         SELECT date_day, market_code, SUM(cm2_profit_eur) AS cm2_eur
-        FROM marts.exp_geo_incrementality_panel
+        FROM main_marts.exp_geo_incrementality_panel
         WHERE experiment_id = 'EXP_2026_Q2_NO_CTV_INFLUENCER'
         GROUP BY 1, 2
         ORDER BY 1, 2
@@ -34,7 +34,7 @@ def load_nordic_panel(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
 
 
 def build_weekly_pivot(df: pd.DataFrame) -> pd.DataFrame:
-    df["week"] = pd.to_datetime(df["date_day"]).dt.isocalendar().week
+    df["week"] = pd.to_datetime(df["date_day"]).dt.isocalendar().week.astype(int)
     wk = df.groupby(["market_code", "week"])["cm2_eur"].sum().reset_index()
     return wk.pivot(index="week", columns="market_code", values="cm2_eur").fillna(0)
 

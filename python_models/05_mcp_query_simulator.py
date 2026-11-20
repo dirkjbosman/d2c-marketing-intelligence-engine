@@ -181,7 +181,7 @@ def get_tracking_health(db: Optional[duckdb.DuckDBPyConnection]) -> tuple[float,
             SELECT
                 ROUND(AVG(tracking_capture_rate_pct), 1) AS rate,
                 MAX(date_day) AS watermark
-            FROM marts.mart_daily_marketing_economics
+            FROM main_marts.mart_daily_marketing_economics
             WHERE date_day >= CURRENT_DATE - INTERVAL '7' DAY
         """).fetchone()
         return (result[0] or 97.8), str(result[1] or "2026-11-19")
@@ -203,7 +203,7 @@ def execute_tool(tool_name: str, prompt: str,
                     ROUND(AVG(poas), 2)                             AS poas,
                     ROUND(AVG(mer), 2)                              AS mer,
                     ROUND(AVG(ncac_eur), 0)                         AS ncac_eur
-                FROM marts.mart_daily_marketing_economics
+                FROM main_marts.mart_daily_marketing_economics
                 WHERE date_day >= CURRENT_DATE - INTERVAL '14' DAY
                 GROUP BY market_code
                 ORDER BY poas DESC

@@ -26,14 +26,14 @@ def load_panel(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     return db.execute("""
         SELECT date_day, experiment_id, market_code, geo_unit_id, unit_role,
                b2c_orders, cm2_profit_eur, max_temp_celsius, tracking_capture_rate_pct
-        FROM marts.exp_geo_incrementality_panel
+        FROM main_marts.exp_geo_incrementality_panel
         WHERE experiment_id = 'EXP_2026_Q2_DE_TIKTOK_SCALE'
     """).df()
 
 
 def build_weekly_panel(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
-    df["week"] = pd.to_datetime(df["date_day"]).dt.isocalendar().week
+    df["week"] = pd.to_datetime(df["date_day"]).dt.isocalendar().week.astype(int)
     df["is_test"] = (df["unit_role"] == "treatment").astype(int)
     return (
         df.groupby(["geo_unit_id", "week", "is_test"])

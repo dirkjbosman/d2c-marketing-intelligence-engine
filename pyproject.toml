@@ -37,6 +37,9 @@ dev = [
     "pre-commit>=3",
 ]
 
+[tool.setuptools]
+packages = []
+
 [tool.ruff]
 line-length = 120
 target-version = "py311"
