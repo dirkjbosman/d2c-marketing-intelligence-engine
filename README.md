@@ -15,6 +15,12 @@ causal incrementality, budget optimisation, creative intelligence, AI governance
 
 ---
 
+## 7-Pillar Overview
+
+![7-Pillar Overview](assets/7_pillar_overview.png)
+
+---
+
 ## End-to-End Pipeline Architecture
 
 ```mermaid

@@ -271,5 +271,6 @@ google_credentials*.json
 assets/*.png
 assets/*.csv
 !assets/.gitkeep
+!assets/7_pillar_overview.png
 renders/
 .venv/
