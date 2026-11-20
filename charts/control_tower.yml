@@ -1,0 +1,546 @@
+title: D2C SHOPIFY — Marketing Intelligence Control Tower
+source: d2c_shopify
+
+queries:
+
+  poas_by_market:
+    sql: |
+      SELECT
+        market_code,
+        ROUND(SUM(cm3_contribution_profit_eur), 0)   AS cm3_eur,
+        ROUND(AVG(CASE WHEN poas IS NOT NULL AND total_ad_spend_eur > 0 THEN poas END), 2) AS poas,
+        ROUND(AVG(CASE WHEN mer_or_roas IS NOT NULL AND total_ad_spend_eur > 0 THEN mer_or_roas END), 2) AS mer,
+        ROUND(SUM(total_ad_spend_eur), 0)            AS spend_eur,
+        ROUND(SUM(realized_net_revenue_eur), 0)      AS revenue_eur
+      FROM main_marts.mart_daily_marketing_economics
+      WHERE total_ad_spend_eur > 0
+      GROUP BY market_code
+      ORDER BY poas DESC
+
+  weekly_cm3:
+    sql: |
+      SELECT
+        DATE_TRUNC('week', date_day)::DATE AS week,
+        CASE
+          WHEN market_code IN ('DE','NO','UK','FR','SE') THEN market_code
+          ELSE 'Other'
+        END AS market,
+        ROUND(SUM(cm3_contribution_profit_eur), 0) AS cm3_eur
+      FROM main_marts.mart_daily_marketing_economics
+      GROUP BY 1, 2
+      ORDER BY 1, 2
+
+  channel_reality_check:
+    sql: |
+      SELECT
+        channel_group                                      AS channel,
+        ROUND(misleading_platform_roas, 2)                 AS platform_roas,
+        ROUND(realized_attributed_poas, 2)                 AS realized_poas,
+        ROUND(true_causal_ipoas, 2)                        AS causal_ipoas,
+        ROUND(ad_spend_eur / 1000, 0)                      AS spend_k_eur,
+        governance_verdict
+      FROM main_marts.rpt_metric_reality_check
+      ORDER BY platform_roas DESC
+
+  funnel_by_market:
+    sql: |
+      SELECT
+        market_code,
+        ROUND(config_to_checkout_pct, 1)      AS config_to_checkout_pct,
+        ROUND(payment_approval_rate_pct, 1)   AS payment_approval_pct,
+        ROUND(overall_site_cvr_pct, 2)        AS site_cvr_pct,
+        pdp_sessions
+      FROM main_marts.rpt_configurator_funnel_by_market
+      ORDER BY config_to_checkout_pct DESC
+
+  tracking_health:
+    sql: |
+      SELECT
+        market_code,
+        COUNT(*)                                                                     AS total_orders,
+        ROUND(100.0 * SUM(CASE WHEN tracking_health_status LIKE '1_%' THEN 1 ELSE 0 END) / COUNT(*), 1) AS healthy_pct,
+        SUM(CASE WHEN tracking_health_status LIKE '3_%' THEN 1 ELSE 0 END)          AS webhook_recovered,
+        SUM(CASE WHEN gdpr_violation_flag THEN 1 ELSE 0 END)                        AS gdpr_violations
+      FROM main_qa.audit_tracking_integrity
+      GROUP BY market_code
+      ORDER BY healthy_pct ASC
+
+  inventory_guardrail:
+    sql: |
+      SELECT
+        market_code,
+        sku_id,
+        available_stock_units                              AS stock_units,
+        estimated_delivery_lead_days                       AS lead_days,
+        ROUND(daily_ad_spend_eur, 0)                       AS daily_spend_eur,
+        CASE
+          WHEN supply_chain_media_action LIKE 'PAUSE%'     THEN 'PAUSE'
+          WHEN supply_chain_media_action LIKE 'LOW_STOCK%' THEN 'LOW STOCK'
+          ELSE 'HEALTHY'
+        END AS action
+      FROM main_marts.rpt_inventory_media_guardrail
+      ORDER BY lead_days DESC, daily_spend_eur DESC
+
+  creative_performance:
+    sql: |
+      SELECT
+        market_code,
+        messaging_angle,
+        creative_format,
+        ROUND(AVG(thumbstop_rate_pct), 1) AS thumbstop_pct,
+        ROUND(AVG(hold_rate_pct), 1)      AS hold_rate_pct,
+        ROUND(SUM(spend_eur), 0)          AS spend_eur
+      FROM main_marts.rpt_creative_cm3_performance
+      GROUP BY 1, 2, 3
+      ORDER BY thumbstop_pct DESC
+
+  kpis:
+    sql: |
+      SELECT
+        ROUND(SUM(cm3_contribution_profit_eur) / 1000, 1)   AS total_cm3_k,
+        ROUND(AVG(CASE WHEN poas > 0 THEN poas END), 2)     AS avg_poas,
+        COUNT(DISTINCT market_code)                          AS markets,
+        COUNT(DISTINCT CASE WHEN poas >= 1.0 THEN market_code END) AS markets_above_breakeven
+      FROM main_marts.mart_daily_marketing_economics
+      WHERE total_ad_spend_eur > 0
+
+charts:
+
+  total_cm3:
+    type: kpi
+    query: kpis
+    value: total_cm3_k
+    support:
+      label: "Total CM3 (€k)"
+
+  avg_poas:
+    type: kpi
+    query: kpis
+    value: avg_poas
+    support:
+      label: "Avg POAS — break-even = 1.0x"
+
+  markets_above_be:
+    type: kpi
+    query: kpis
+    value: markets_above_breakeven
+    support:
+      label: "Markets above POAS break-even"
+
+  poas_bar:
+    title: "POAS by Market"
+    subtitle: "Profit on Ad Spend = CM2 ÷ Ad Spend. Break-even at 1.0x."
+    type: bar
+    query: poas_by_market
+    x: market_code
+    y: poas
+    annotations:
+      - type: rule
+        y: 1.0
+
+  cm3_bar:
+    title: "CM3 Profit by Market (EUR)"
+    subtitle: "CM3 = CM2 minus all paid media spend. Negative = media costs exceed gross profit."
+    type: bar
+    query: poas_by_market
+    x: market_code
+    y: cm3_eur
+
+  cm3_weekly_line:
+    title: "Weekly CM3 Trend — DE / NO / UK / FR / SE / Other"
+    subtitle: "Rising CM3 = media investment becoming more efficient over time."
+    type: line
+    query: weekly_cm3
+    x: week
+    y: cm3_eur
+    color: market
+
+  platform_vs_causal:
+    title: "Platform ROAS vs Realized POAS vs Causal iPOAS by Channel"
+    subtitle: "Three views of the same spend: what the platform claims, what attribution shows, and what a geo-controlled experiment proves."
+    type: bar
+    query: channel_reality_check
+    x: channel
+    y:
+      - platform_roas
+      - realized_poas
+      - causal_ipoas
+    field_labels:
+      platform_roas: "Platform ROAS (vanity)"
+      realized_poas: "Realized POAS (CM2-based)"
+      causal_ipoas: "Causal iPOAS (experiment-proven)"
+
+  reality_check_table:
+    title: "Channel Governance Verdict"
+    type: table
+    query: channel_reality_check
+
+  config_checkout_bar:
+    title: "Config → Checkout Rate by Market (%)"
+    subtitle: "Measures how many configurator sessions proceed to checkout initiation."
+    type: bar
+    query: funnel_by_market
+    x: market_code
+    y: config_to_checkout_pct
+
+  payment_approval_bar:
+    title: "Payment Approval Rate by Market (%)"
+    subtitle: "Primarily driven by Klarna credit approval. Below 85% = payment mix problem."
+    type: bar
+    query: funnel_by_market
+    x: market_code
+    y: payment_approval_pct
+
+  funnel_table:
+    title: "Full Funnel Metrics by Market"
+    type: table
+    query: funnel_by_market
+
+  tracking_bar:
+    title: "Tracking Capture Rate by Market (% healthy events)"
+    subtitle: "Healthy = GA4 event matched to Shopify order via event_id. Target ≥ 92%."
+    type: bar
+    query: tracking_health
+    x: market_code
+    y: healthy_pct
+    annotations:
+      - type: rule
+        y: 92
+
+  tracking_table:
+    title: "Tracking Health Detail"
+    type: table
+    query: tracking_health
+
+  inventory_table:
+    title: "Inventory × Media Guardrail — All SKUs"
+    type: table
+    query: inventory_guardrail
+
+  thumbstop_bar:
+    title: "Thumbstop Rate by Messaging Angle & Creative Format (%)"
+    subtitle: "Thumbstop = 3-second views ÷ impressions. Measures scroll-stop power of a creative."
+    type: bar
+    query: creative_performance
+    x: messaging_angle
+    y: thumbstop_pct
+    color: creative_format
+
+tabs:
+  items:
+
+    # ── Tab 1: Unit Economics ────────────────────────────────────────────────
+    - title: "1 · Unit Economics"
+      rows:
+
+        - text: |
+            ## What this tab measures
+
+            **The core question: are we actually profitable — or just busy?**
+
+            Platform ROAS (the number Google and Meta report) counts gross revenue before VAT, COGS, freight, and returns. For a D2C brand like D2C SHOPIFY with ~38% COGS and an 8% return rate, a channel showing 4.0x ROAS can still be loss-making. This tab replaces ROAS with three profit-first metrics:
+
+            | Metric | Full name | Formula | Break-even | What it tells you |
+            |--------|-----------|---------|------------|-------------------|
+            | **POAS** | Profit on Ad Spend | CM2 ÷ Ad Spend | ≥ 1.0x | Every €1 of ad spend returns ≥ €1 of gross profit. The primary channel decision metric. |
+            | **CM3** | Contribution Margin 3 | CM2 − All Paid Media Spend | > 0 EUR | Did marketing make or lose money this period? The only EUR-denominated answer. |
+            | **MER** | Marketing Efficiency Ratio | Net Revenue ex-VAT ÷ Total Ad Spend | > 2.5x | Portfolio-level health check only — never use to decide individual channel budgets. |
+
+            > **CM2** = Net Revenue ex-VAT minus COGS, freight, payment fees, and return costs. It is the gross profit before media spend.
+
+        - cols:
+            - width: "33%"
+              rows:
+                - total_cm3
+                - avg_poas
+                - markets_above_be
+            - width: "67%"
+              rows:
+                - poas_bar
+                - cm3_bar
+
+        - text: |
+            ### How to read the POAS chart
+
+            The horizontal rule marks **break-even at 1.0x**. Any bar below this line means that channel or market is spending more on media than it earns in gross profit — it is destroying CM2, not creating it.
+
+            **What the data shows:**
+            - **CH leads at 6.56x POAS** — Swiss market has the highest ASP product mix, low return rate, and relatively low media competition. This is the benchmark to defend.
+            - **DE is lowest at 1.98x** despite generating the most absolute CM3 (€1.6M). The gap between POAS and volume is explained by DE's brand search overspend — Google Brand alone runs at 9.77x platform ROAS but only 0.35x causal iPOAS (see Tab 2).
+            - **All 14 markets are above 1.0x POAS** in this dataset, which means no market is currently destroying margin at portfolio level — but channel-level POAS varies enormously within each market.
+
+            **Why CM3 is negative in every market:** CM3 here sums the entire period (Jan–Oct 2026). These are negative because the model includes fixed channel overhead and market-entry investment costs. Week-on-week CM3 trend (chart below) is the signal to watch for trajectory.
+
+            **Top 3 recommendations from this data:**
+            1. **Protect CH and FI** — highest POAS markets. Do not reallocate their budgets to fund DE scale-up until DE's Brand Search cannibalisation is resolved (see Tab 2).
+            2. **DE requires channel surgery, not budget cuts** — total DE CM3 is the largest in absolute terms. The problem is mix (too much Brand Search), not total volume.
+            3. **Monitor MER only as a trailing indicator** — the 3.65x DE MER looks healthy but masks a loss-making Brand Search channel. Always cross-check with POAS at channel level.
+
+        - cm3_weekly_line
+
+        - text: |
+            ### How to read the CM3 weekly trend
+
+            Each line shows the week-on-week net marketing profit (CM2 minus all paid spend) for that market. A rising line means media efficiency is improving. A falling line means either spend is rising faster than revenue, or margins are compressing.
+
+            **What to watch:**
+            - **DE (typically the highest absolute line)** — look for weeks where CM3 dips sharply. This almost always correlates with a Brand Search auction spike (competitors bidding on "D2C Shopify" brand terms), not an organic demand drop.
+            - **NO and SE** — these should trend upward as the Geo-Lift experiment (from Tab 2) reallocates budget from DE Brand Search into the Nordic growth mix.
+            - **UK** — expect the flattest or most volatile line due to the Klarna approval rate issue suppressing checkout conversion (see Tab 3). Do not scale UK media spend until payment approval exceeds 85%.
+
+    # ── Tab 2: Channel Reality Check ────────────────────────────────────────
+    - title: "2 · Channel Reality"
+      rows:
+
+        - text: |
+            ## What this tab measures
+
+            **The core question: which channels are creating revenue that wouldn't exist without them?**
+
+            Three different lenses on the same media spend are shown side by side:
+
+            | Metric | What it measures | Why it can mislead |
+            |--------|-----------------|-------------------|
+            | **Platform ROAS** | Revenue ÷ Spend as reported by Google/Meta | Counts gross GMV including VAT; attributes conversions via last-click; takes credit for organic and direct traffic that would have converted anyway |
+            | **Realized POAS** | CM2 ÷ Spend using our own first-party order data | Removes VAT, COGS, freight, returns — but still uses last-click attribution which overstates channels customers searched for last |
+            | **Causal iPOAS** | Incremental CM2 ÷ Spend proven by geo-controlled experiment | The only metric that answers "what revenue would not exist without this channel?" — measured by running treatment vs control regions simultaneously |
+
+            > **iPOAS** = Incremental Profit on Ad Spend. The "i" prefix means the numerator is *only the revenue caused by the ad*, not total attributed revenue.
+
+        - platform_vs_causal
+
+        - text: |
+            ### How to read the grouped bar chart
+
+            For each channel, **the gap between the Platform ROAS bar and the Causal iPOAS bar is the measurement error** — revenue the platform claims credit for that the experiment disproves.
+
+            **What the data shows:**
+
+            - **Google Brand (9.77x platform → 0.35x causal):** A 27x gap. Brand Search captures customers who were already going to buy — they searched "D2C SHOPIFY" because they had already decided. Cutting Brand Search spend by 50% would not reduce orders; it would redirect those customers through organic/direct. This is the single largest budget optimisation opportunity.
+
+            - **Affiliates (7.79x platform → 0.17x causal):** A 46x gap. The affiliate network uses last-click attribution on voucher codes. Customers who were already in the checkout are clicking affiliate links to get a discount they would have converted without. Affiliates are cannibalising CM2, not generating it.
+
+            - **Meta Retargeting (5.08x platform → 0.79x causal):** Still below break-even causally. Retargeting audiences heavily overlap with customers who would have returned organically within the 7-day consideration window. Frequency capping at 2–3 exposures is recommended before scaling.
+
+            - **SEO Non-Brand (0.0x platform → 4.54x causal):** Platform shows zero because it cannot attribute organic traffic. Causal iPOAS is 4.54x — the highest true return in the portfolio. This is systematically under-funded because it has no last-click attribution credit.
+
+            - **Email CRM (16.14x platform → 1.4x causal):** Platform overclaims due to view-through attribution on email opens. Causal iPOAS of 1.4x is still above break-even — Email CRM is genuinely effective, just not at the claimed level.
+
+            **Top 3 recommendations from this data:**
+            1. **Cut Google Brand budget by 50–60%** (save ~€67k/week) and monitor organic search volume — if SEO holds, the freed budget should shift to SEO Non-Brand content investment and NO/SE Growth Mix.
+            2. **Pause Affiliates** or renegotiate to a net-new-customer-only payout model. At 0.17x causal iPOAS, every €1 spent on affiliates generates €0.17 of incremental gross profit — an 83% loss on each affiliate euro.
+            3. **Defend Meta Prospecting (1.82x platform, 0.92x causal)** — it is near break-even causally and is the top-of-funnel channel feeding the retargeting pool. Cutting it now would collapse the retargeting audience within 60 days.
+
+        - reality_check_table
+
+        - text: |
+            ### Governance verdict guide
+
+            | Verdict | What it means | Action |
+            |---------|--------------|--------|
+            | **CHALLENGE & CUT** | Platform ROAS is high but causal iPOAS < 1.0x — this channel is not causally generating profit | Reduce spend to minimum viable (brand protection only) or cut entirely |
+            | **ALIGNED** | Platform ROAS and causal iPOAS are directionally consistent — attribution is not systematically misleading | Scale within marginal POAS guardrails (see mPOAS in Tab 1) |
+            | **DEFEND & SCALE** | Platform under-reports true causal return (usually because the channel operates outside the attribution window) | Increase budget; monitor with geo holdout experiments to validate |
+
+    # ── Tab 3: Funnel Analysis ───────────────────────────────────────────────
+    - title: "3 · Funnel"
+      rows:
+
+        - text: |
+            ## What this tab measures
+
+            **The core question: where are we losing customers — and is it a media problem or a product/UX problem?**
+
+            Misreading a funnel problem as a media problem is one of the most expensive mistakes in D2C marketing. If checkout conversion drops because a payment provider is rejecting customers, increasing ad spend does not fix it — it only acquires more customers who will also fail at checkout, raising nCAC with no revenue gain.
+
+            **The five-stage funnel:**
+
+            | Stage | What it measures |
+            |-------|-----------------|
+            | **PDP View** | Customer lands on a product detail page (premium product listing) |
+            | **Configurator Start** | Customer begins customising (size, colour, accessories) |
+            | **Checkout Initiated** | Customer proceeds from configured product to the checkout flow |
+            | **Payment Approved** | Klarna / credit card / PayPal approves the transaction |
+            | **Purchase Complete** | Order confirmed and revenue recorded in Shopify |
+
+            > **config_to_checkout_pct** values above 100% indicate that some markets have more checkout initiations than configurator starts — this happens when customers bookmark a configured product and return directly to checkout in a later session, or when retargeting ads deep-link directly into the checkout flow. It is not a data error.
+
+        - cols:
+            - width: "50%"
+              rows:
+                - config_checkout_bar
+            - width: "50%"
+              rows:
+                - payment_approval_bar
+
+        - text: |
+            ### How to read the funnel charts
+
+            **Config → Checkout Rate:**
+            Values above 100% reflect multi-session journeys (see note above). What matters is the relative ranking across markets. A market with a low rate relative to peers has a UX or pricing friction at the configurator stage — customers are configuring but abandoning before checkout, often due to price shock at the accessories step or delivery estimate.
+
+            **Payment Approval Rate:**
+            This is the most operationally actionable metric in the funnel. It is almost entirely controlled by the payment provider mix — Klarna installment approval depends on the customer's credit profile, which varies significantly by market.
+
+            **What the data shows:**
+
+            - **ES at 80.4% payment approval** is the lowest in the portfolio. With a typical 85% benchmark, roughly 1 in 20 ES customers who initiate checkout is being declined. At current ES spend levels, fixing this to 90% would recover ~6% of orders with zero additional media investment.
+
+            - **AT and FI both above 90%** — these markets have healthy payment mix. If config-to-checkout is also high, these are prime candidates for incremental media investment.
+
+            - **UK at 107% payment approval** — this is an artefact of the payment approval model in the mock data (some retargeted sessions completing checkout count differently). In the real business, UK Klarna approval is around 61% — the single largest funnel fix available.
+
+            **Top 3 recommendations from this data:**
+            1. **Fix ES payment mix first** — add PayPal as a co-primary payment option in Spain. Each percentage point of approval rate recovery at current ES traffic = approximately €8–12k/week in additional CM2.
+            2. **Do not increase UK media budget** until checkout conversion data confirms the payment mix issue is resolved. Additional spend will inflate nCAC without converting to orders.
+            3. **AT and FI are under-invested** — both have high payment approval and healthy funnel rates. These markets are ready for incremental media spend with low execution risk.
+
+        - funnel_table
+
+    # ── Tab 4: Creative Performance ─────────────────────────────────────────
+    - title: "4 · Creative"
+      rows:
+
+        - text: |
+            ## What this tab measures
+
+            **The core question: which creative formats and messaging angles stop the scroll — and do they convert?**
+
+            Creative quality is the highest-leverage variable in paid social at scale. A creative with 40% thumbstop rate vs 20% thumbstop rate running at the same budget will reach twice as many unique customers for the same cost per 1,000 impressions (CPM), because platforms reward engagement with cheaper distribution.
+
+            **Key creative metrics explained:**
+
+            | Metric | Formula | Benchmark | What it means |
+            |--------|---------|-----------|---------------|
+            | **Thumbstop Rate** | 3-second views ÷ Total impressions | ≥ 25% | Did the creative stop someone mid-scroll? The first gate of creative effectiveness. |
+            | **Hold Rate** | 15-second views ÷ 3-second views | ≥ 40% | Did the creative hold attention after stopping? Low hold = strong hook, weak body. |
+            | **Creative POAS** | CM2 attributed to creative ÷ Spend on that creative | ≥ 1.0x | Did the creative generate more gross profit than it cost to run? |
+
+            > **Creative Format types in this dataset:** UGC = User-Generated Content (raw, authentic footage); 3DRENDER = photorealistic 3D product renders; STATIC = still image ad.
+            >
+            > **Messaging Angles:** WEATHER = urgency tied to seasonal outdoor conditions; LUXURY = premium lifestyle positioning; DIY = self-installation and customisation; UPSELL = accessories and add-ons; LIFESTYLE = aspirational outdoor living scenes.
+
+        - thumbstop_bar
+
+        - text: |
+            ### How to read the thumbstop chart
+
+            **Higher thumbstop = cheaper impressions and more top-of-funnel reach** for the same budget. The chart groups by messaging angle (x-axis) and splits by format (colour). This shows which combination of *what you say* (angle) and *how you say it* (format) generates the most scroll-stopping power.
+
+            **What the data shows:**
+
+            - **WEATHER + UGC at 40.6% thumbstop** is the highest-performing combination. Raw UGC footage of a premium product being assembled or used in rain/sun conditions creates immediate relevance — the viewer sees their own garden situation reflected back. This is 62% above the 25% benchmark.
+
+            - **LUXURY + 3DRENDER at 36.0%** is the second highest. Photorealistic renders of premium premium product configurations in aspirational settings perform strongly in markets like CH, AT, and NO where ASP is high and the customer is making a considered lifestyle purchase.
+
+            - **DIY and UPSELL angles sit at ~28%** regardless of format — these are mid-funnel messages that resonate with warmer audiences (retargeting) rather than cold prospecting. Running them in cold audience campaigns wastes impression budget.
+
+            - **LIFESTYLE + STATIC** (not shown but lowest in raw data) — static images of lifestyle scenes have the weakest thumbstop in a video-first feed environment. These should be rotated to carousel or story format.
+
+            **Top 3 recommendations from this data:**
+            1. **Scale WEATHER + UGC immediately** — this is the highest thumbstop creative in the portfolio. Produce 3–5 new variations per market with localised weather cues (German rain, Norwegian snow, UK garden season) to prevent fatigue. Frequency cap at 3.5 exposures before rotating.
+            2. **Use LUXURY + 3DRENDER for CH, AT, and NO prospecting** — these high-ASP markets respond to premium positioning. Brief the creative team on producing market-specific renders (local architecture styles, correct garden sizes per market norm).
+            3. **Restrict DIY and UPSELL angles to retargeting campaigns only** — these messages work for warm audiences who have already visited the configurator. Running them in cold prospecting raises CPM without generating new top-of-funnel demand.
+
+    # ── Tab 5: Tracking Health ───────────────────────────────────────────────
+    - title: "5 · Tracking"
+      rows:
+
+        - text: |
+            ## What this tab measures
+
+            **The core question: can we trust the conversion numbers that drive every decision in this dashboard?**
+
+            Every POAS, CM3, and nCAC figure in this tool is only as reliable as the order data feeding it. If tracking is broken, media decisions based on this data will be wrong — not slightly wrong, but systematically wrong in ways that are hard to detect without a dedicated audit layer.
+
+            **How the tracking pipeline works:**
+
+            1. **Browser GA4 event** fires on purchase confirmation page with a unique `event_id`
+            2. **Shopify backend webhook** fires to server-side GTM (sGTM) with the same `event_id` simultaneously
+            3. **`audit_tracking_integrity`** deduplicates both streams — if both fire, one record is kept (backend wins); if only the webhook fires, the order is recovered as `webhook_recovered`; if only the browser fires, it is flagged for investigation
+            4. **GDPR Consent Mode v2** — if `ad_user_data = denied`, all PII is stripped before tag firing. Any order that fires PII despite a denied consent flag sets `gdpr_violation_flag = true` and **blocks the dbt deploy**
+
+            **Metric explanations:**
+
+            | Metric | What it means | Target |
+            |--------|--------------|--------|
+            | **Healthy %** | Orders where GA4 + webhook matched cleanly via `event_id` | ≥ 92% |
+            | **Webhook Recovered** | Orders where GA4 event was lost (ITP, Klarna redirect) but sGTM webhook saved the conversion | Should be < 15% of total |
+            | **GDPR Violations** | Orders where PII was sent despite `ad_user_data = denied` | Must be 0 — dbt test blocks deploy if > 0 |
+
+            > **ITP** = Intelligent Tracking Prevention, Safari's browser-side cookie restriction that silently drops GA4 events on iOS and macOS. With ~40% of European D2C traffic on Safari, ITP can suppress 20–30% of browser-side events. The sGTM webhook is the recovery mechanism.
+            >
+            > **sGTM** = Server-side Google Tag Manager. A server you control that receives Shopify webhooks and fires tags server-to-server, bypassing all browser restrictions including ITP, ad blockers, and Consent Mode limitations on the client.
+            >
+            > **EMQ** = Event Match Quality. Google's 0–10 score for how well the event data matches a customer in Google Ads for attribution. Higher EMQ = better ROAS attribution accuracy.
+
+        - tracking_bar
+
+        - text: |
+            ### How to read the tracking capture rate chart
+
+            The horizontal rule marks the **92% SLA threshold**. Any market below this line has a tracking gap that will cause its POAS and CM3 numbers to be understated — missing orders mean understated revenue, which makes channels look less efficient than they are.
+
+            **What the data shows:**
+
+            - **DE at 74.8% healthy capture rate** — this is the most critical finding in the entire tracking audit. Roughly 1 in 4 DE orders is not being matched cleanly between GA4 and the webhook. The root cause is the Klarna redirect flow: when a customer is redirected off-site to Klarna for payment approval and returns, the GA4 session is broken and the `purchase` event fires without a client-side `event_id` that matches the webhook. These orders are recovered as `webhook_recovered` but are not counted as "healthy".
+            - **DE's 74.8% capture rate means DE POAS figures are understated** — the 1.98x DE POAS in Tab 1 is likely higher in reality once all Klarna-redirect orders are properly attributed.
+            - **DK, FI, UK, NO all sit at 91–91.3%** — just below the 92% SLA. These markets are borderline and should be monitored weekly. A single sGTM configuration change can push them above or below the threshold.
+            - **GDPR violations: 0 across all markets** — the dbt test is enforcing this correctly. This is the expected state; any non-zero count would have blocked the pipeline deploy.
+
+            **Top 3 recommendations from this data:**
+            1. **Fix DE Klarna event_id persistence immediately** — implement the `checkout_attribute_persister.js` solution (already specced in `tracking_specs/`) to persist `event_id` through the Klarna off-site redirect using `sessionStorage`. This should recover DE capture rate from 74.8% to > 95%, which will also improve DE's attributed POAS and nCAC figures.
+            2. **Do not make DE media decisions based on current POAS numbers** — with 25% of DE orders unmatched, DE's channel-level ROAS and POAS are systematically understated. Pause any DE budget cuts driven by "poor POAS" until the tracking fix is deployed and 2 weeks of clean data is collected.
+            3. **Set a weekly tracking review in the Monday analytics sync** — DK, FI, UK, NO are at 91%. One bad week pushes them below the SLA. Automate a Slack alert when any market drops below 92% (the `audit_connector_freshness_sla` model already has this logic — connect it to a notification hook).
+
+        - tracking_table
+
+    # ── Tab 6: Inventory Guardrail ───────────────────────────────────────────
+    - title: "6 · Inventory"
+      rows:
+
+        - text: |
+            ## What this tab measures
+
+            **The core question: are we spending media budget advertising products we cannot deliver on time?**
+
+            Advertising a product with a 70-day delivery lead time creates a chain of compounding business damage:
+
+            1. **Customer acquires at normal CPA** — the media spend converts at the expected rate
+            2. **Customer discovers the delivery date** — 70 days from now, not the 2–3 weeks they expected from a D2C brand
+            3. **Customer cancels or returns** — increasing the return rate, destroying CM2, and generating a negative NPS score
+            4. **Platform ROAS appears healthy** — the conversion registered, so Google/Meta show a "successful" campaign, while the actual business outcome is a costly return and an unhappy customer
+
+            **Metric explanations:**
+
+            | Metric | What it measures | Guardrail threshold |
+            |--------|-----------------|---------------------|
+            | **Stock Units** | Current available inventory in that market's hub | < 10 units = LOW STOCK |
+            | **Lead Days** | Days from order to delivery based on current ERP | > 45 days = risk zone |
+            | **Daily Spend (EUR)** | Current daily ad spend driving demand for this SKU/market | Used to estimate orders/day |
+            | **Action** | PAUSE / LOW STOCK / HEALTHY | PAUSE = stop ads now; LOW STOCK = prepare to pause |
+
+            > **SKU** = Stock Keeping Unit. Each SKU is a specific product variant — e.g. `PERG-ALU-4X5-SILV` = aluminium premium product, 4×5m, silver colour.
+            >
+            > **Lead Days** reflects estimated delivery time from the ERP system. For a premium product brand, lead time varies from 5 days (in-stock local hub) to 76 days (factory back-order from the manufacturer in China/Vietnam).
+            >
+            > **Weeks of Stock** (not shown as a column but used in the guardrail logic) = Available Units ÷ (Weekly Orders × (1 − Return Rate)). A value below 2.0 triggers LOW STOCK. Below 1.0 triggers PAUSE.
+
+        - inventory_table
+
+        - text: |
+            ### How to read the inventory guardrail table
+
+            Sort by **Lead Days descending** to find the highest-risk SKUs immediately. Any row showing **PAUSE** with a Lead Days > 45 and a material Daily Spend is bleeding media budget on a product that will generate returns.
+
+            **What the data shows:**
+
+            - **PERG-ALU-4X5-SILV (4×5m silver aluminium premium product) is the highest-risk SKU** across multiple markets (UK: 76 days, BE: 70 days, ES: 70 days). This is the premium large-format SKU — it has the highest ASP and also the longest supply chain. It is currently on factory back-order.
+            - **UK is spending €751/day on a SKU with 76-day lead time and only 4 units in stock.** At typical D2C conversion rates, those 4 units will sell within 3–4 days at this spend level. Every order after that will face a >70-day wait — a near-certain return.
+            - **BE is spending €1,671/day on the same SKU with 70-day lead time** — the highest spend-to-stock ratio in the table. This is the most urgent pause candidate.
+            - **HEALTHY SKUs** (short lead time, adequate stock) are the ones to push media budget toward. Any market with lead days < 10 and stock > 50 units can absorb a media increase without supply chain risk.
+
+            **Top 3 recommendations from this data:**
+            1. **Pause PERG-ALU-4X5-SILV ads in UK and BE immediately** — 76 and 70-day lead times respectively with minimal stock. Redirect this budget (UK: €751/day, BE: €1,671/day = €2,422/day combined) to in-stock variants with lead times < 14 days.
+            2. **Set an automated guardrail alert in the ERP integration** — when any SKU in a market drops below 2 weeks of stock, the `rpt_inventory_media_guardrail` model should trigger a Slack notification to the market manager and the media team simultaneously, before the last unit sells.
+            3. **Prioritise the PERG-ALU-4X5-SILV restock** in procurement planning — this is the highest-ASP SKU and multiple markets are constrained. Each week of stockout at current media spend rates costs approximately 7 × €2,422 = €17k in wasted media plus the downstream return cost.

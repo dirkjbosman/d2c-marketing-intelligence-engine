@@ -271,3 +271,5 @@ google_credentials*.json
 assets/*.png
 assets/*.csv
 !assets/.gitkeep
+renders/
+.venv/
