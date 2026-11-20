@@ -134,25 +134,45 @@ Target: ≥ 92%  |  Warning: < 92%  |  Critical: < 80%
 
 > **Question answered:** "Are we profitable by market, channel, and product — truly?"
 
+**Why this matters:** Platform ROAS (reported by Google/Meta) inflates profitability by 20–35% because it counts gross revenue before VAT, COGS, returns, and payment fees. For a D2C outdoor-living brand with ~38% COGS, €12 avg freight, and 8% return rate, a channel showing 4.0x ROAS can still be loss-making at contribution margin. This pillar replaces ROAS with a profit-first metric hierarchy grounded in the P&L.
+
 **Core metric hierarchy:**
 
-| Metric | Formula | Break-even | Why not ROAS |
-|--------|---------|------------|--------------|
-| **MER** | Net Revenue ex-VAT / Ad Spend | > 2.5x | Blended vanity — do not use for channel decisions |
-| **POAS** | CM2 / Ad Spend | ≥ 1.0x | Deducts COGS, freight, payment fees, return penalties |
-| **nCAC** | Ad Spend / New Customer Orders | < €500 target | Acquisition cost excluding returning buyers |
-| **Day-0 Payback** | New Customer CM2 / Ad Spend | ≥ 1.0x | First-order profitability before any LTV |
-| **CM3** | CM2 − All Paid Media Spend | > 0 | Net marketing profit in EUR |
+| Metric | Full name | Formula | Break-even threshold | What "break-even" means here | Why it replaces ROAS |
+|--------|-----------|---------|----------------------|------------------------------|----------------------|
+| **MER** | Marketing Efficiency Ratio | Net Revenue ex-VAT ÷ Total Paid Ad Spend | > 2.5x | At 2.5x MER the blended contribution margin covers media cost across the whole portfolio — below this the business is subsidising growth. Used as a portfolio health check only, never to allocate budgets by channel. | MER is blended across all channels including brand search, which inflates performance. A strong MER can mask a loss-making prospecting channel hidden behind cheap branded clicks. |
+| **POAS** | Profit on Ad Spend | CM2 ÷ Ad Spend | ≥ 1.0x | At exactly 1.0x every euro of ad spend generates exactly one euro of gross profit (CM2). Below 1.0x the channel destroys margin; above 1.0x it creates it. The primary channel-level decision metric. | CM2 deducts COGS (~38%), freight (~€12/order), payment processing fees (~1.8%), and return costs (~8% rate) from revenue before dividing by spend — giving a true economic signal where ROAS gives an accounting fiction. |
+| **nCAC** | New Customer Acquisition Cost (net) | Ad Spend ÷ New Customer Orders | < €500 | At €500 nCAC, a customer buying a €1,200 premium product at ~40% CM2 (€480 CM2) barely breaks even on first order. Above €500 the brand relies entirely on repeat purchase or LTV to justify the acquisition — risky for a high-AOV, low-frequency category. | ROAS counts returning buyers in the denominator, artificially lowering apparent cost. nCAC filters to first-time buyers only, isolating the true cost of growing the customer base. |
+| **Day-0 Payback** | First-order payback ratio | New Customer CM2 ÷ Ad Spend on new customer campaigns | ≥ 1.0x | At 1.0x the gross profit from the first order alone covers what was spent to acquire the customer — meaning the business does not need to bet on future repeat purchases to recoup the investment. For high-AOV D2C (premium products, furniture) this is achievable and preferable to LTV-dependent models. | LTV-based ROAS justifications assume repurchase rates that are rarely validated. Day-0 payback is fully observable at transaction time and removes the assumption. |
+| **CM3** | Contribution Margin 3 (net marketing profit) | CM2 − All Paid Media Spend | > 0 (EUR) | CM3 > 0 means marketing investment is accretive to the P&L. CM3 < 0 means the marketing budget is burning more cash than the gross margin it generates — the channel or market should be paused regardless of ROAS. | The only metric that gives the CFO an answer in euros rather than a ratio — "did marketing make or lose money this week?" |
 
-**Decision trigger:** `POAS < 1.0x` for a market or channel for 7 consecutive days → budget hold review.
+**Decision trigger:** `POAS < 1.0x` for a market or channel for 7 consecutive days → budget hold review. This threshold is intentionally conservative: it means every euro spent is returning less than €1 of gross profit, which is an unambiguous loss signal that does not require statistical significance to act on.
 
 **Key findings from mock data:**
+
 ```
 Market   POAS    MER    CM3/week    Signal
-──────────────────────────────────────────────────────
-NO       1.92x   4.1x   +€41k      SCALE — glass-wall ASP premium, low returns
-DE       1.45x   3.8x   +€94k      HEALTHY — but Brand Search distorts channel view
-UK       0.87x   2.3x   −€12k      PAUSE — below break-even, fix funnel first
+──────────────────────────────────────────────────────────────────────────────
+NO       1.92x   4.1x   +€41k      SCALE — glass-wall ASP drives high CM2/order;
+                                   low return rate keeps freight drag minimal.
+                                   iPOAS from Geo-Lift confirms 1.6x causal lift.
+                                   → Recommendation: shift €19k/week from DE Brand
+                                     Search to NO/SE growth mix (see Pillar 4).
+
+DE       1.45x   3.8x   +€94k      HEALTHY in aggregate, but Brand Search (Google)
+                                   shows platform ROAS 11.4x vs causal iPOAS 0.52x —
+                                   organic cannibalisation inflates the blended MER.
+                                   → Recommendation: hold DE Brand Search flat; re-
+                                     allocate incremental budget to TikTok/Meta
+                                     where causal iPOAS > 1.0x (see Pillar 3).
+
+UK       0.87x   2.3x   −€12k      BELOW BREAK-EVEN — CM3 negative every week.
+                                   Root cause: Klarna approval rate 61% (vs 82% DE)
+                                   collapses checkout conversion, raising effective
+                                   nCAC above the €500 target.
+                                   → Recommendation: pause paid scale-up; fix Klarna
+                                     config first (see Decision Memo 02). Resume only
+                                     when POAS > 1.0x for 2 consecutive weeks.
 ```
 
 **Decision Memo:** [01 — Nordic Budget Reallocation](docs/decision_memos/01_nordic_budget_reallocation.md)
