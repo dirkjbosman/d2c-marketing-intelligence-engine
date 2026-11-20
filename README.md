@@ -23,7 +23,9 @@ causal incrementality, budget optimisation, creative intelligence, AI governance
 
 ## End-to-End Pipeline Architecture
 
-[View pipeline architecture diagram](docs/pipeline_architecture.md)
+![Pipeline Architecture](assets/pipeline_architecture.png)
+
+[View interactive Mermaid diagram](docs/pipeline_architecture.md)
 
 ---
 
@@ -47,7 +49,7 @@ make evals             # run all 7 known-answer evals
 
 ## The 7-Pillar Workflow
 
-Each pillar produces a concrete decision — not just numbers. The formula, threshold,
+Each pillar produces a concrete decision. The formula, threshold,
 decision trigger, and recommendation are embedded directly alongside the data at every layer.
 
 ---

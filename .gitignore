@@ -272,5 +272,6 @@ assets/*.png
 assets/*.csv
 !assets/.gitkeep
 !assets/7_pillar_overview.png
+!assets/pipeline_architecture.png
 renders/
 .venv/
