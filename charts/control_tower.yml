@@ -84,14 +84,13 @@ queries:
   creative_performance:
     sql: |
       SELECT
-        market_code,
         messaging_angle,
         creative_format,
         ROUND(AVG(thumbstop_rate_pct), 1) AS thumbstop_pct,
         ROUND(AVG(hold_rate_pct), 1)      AS hold_rate_pct,
         ROUND(SUM(spend_eur), 0)          AS spend_eur
       FROM main_marts.rpt_creative_cm3_performance
-      GROUP BY 1, 2, 3
+      GROUP BY 1, 2
       ORDER BY thumbstop_pct DESC
 
   kpis:
