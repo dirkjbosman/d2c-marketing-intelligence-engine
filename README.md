@@ -18,7 +18,7 @@ causal incrementality, budget optimisation, creative intelligence, AI governance
 ## End-to-End Pipeline Architecture
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'background': '#ffffff', 'primaryColor': '#e8e8e8', 'primaryTextColor': '#333333', 'primaryBorderColor': '#aaaaaa', 'lineColor': '#555555', 'secondaryColor': '#f0f0f0', 'tertiaryColor': '#f0f0f0', 'tertiaryTextColor': '#333333', 'tertiaryBorderColor': '#cccccc', 'edgeLabelBackground': '#ffffff'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#ffffff', 'mainBkg': '#ffffff', 'primaryColor': '#e8e8e8', 'primaryTextColor': '#333333', 'primaryBorderColor': '#aaaaaa', 'secondaryColor': '#dbeafe', 'tertiaryColor': '#dbeafe', 'tertiaryTextColor': '#1e3a5f', 'tertiaryBorderColor': '#93c5fd', 'lineColor': '#666666', 'edgeLabelBackground': '#ffffff', 'clusterBkg': '#dbeafe', 'clusterBorder': '#93c5fd'}}}%%
 flowchart TD
     subgraph RAW["Stage 2 — Raw Inputs (seeds/)"]
         A1["Shopify Orders<br/>10k+ orders, 14 markets"]
