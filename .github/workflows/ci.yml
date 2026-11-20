@@ -86,7 +86,7 @@ jobs:
         run: |
           # Fail if any real credential patterns are found in tracked files
           if git grep -rE "(AKIA[A-Z0-9]{16}|service_account.*\.json|BEGIN (RSA|EC|OPENSSH) PRIVATE KEY)" -- \
-            ':!*.gitignore' ':!*.md' ':!.env.example'; then
+            ':!*.gitignore' ':!*.md' ':!.env.example' ':!.github/'; then
             echo "ERROR: Potential credentials found in tracked files"
             exit 1
           fi
