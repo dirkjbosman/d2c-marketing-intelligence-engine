@@ -292,7 +292,7 @@ def build_response(prompt: str, tools: list[str], tool_outputs: dict,
     elif "norway" in p or "no vs" in p.replace("vs", "vs"):
         response_parts.append(
             "\nINSIGHT: Norway POAS consistently outperforms Germany despite lower MER.\n"
-            "Driver: Higher ASP product mix (premium extensions), lower return rate (5% vs 11%),\n"
+            "Driver: Higher ASP product mix (panoramic glass-door upgrades), lower return rate (5% vs 11%),\n"
             "lower VAT impact on net revenue (25% VAT but higher ASP compensates).\n"
             "RECOMMENDATION: Prioritize NO+SE budget increase. See Decision Memo 01."
         )

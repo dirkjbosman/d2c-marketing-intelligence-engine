@@ -1,7 +1,7 @@
 /**
  * Section 1 — Front-End DataLayer Push (Order Confirmation Page)
  *
- * Complete normalized dataLayer for a D2C SHOPIFY purchase event.
+ * Complete normalized dataLayer for a Shopify D2C purchase event.
  * All values are injected server-side by the template engine — never hash PII in JS.
  *
  * Key responsibilities:
@@ -77,14 +77,14 @@ window.dataLayer.push({
     tax: 558.66,                 // VAT amount
     shipping: 149.00,
     currency: "EUR",
-    coupon: "SPRING2026",
+    coupon: "WELCOME10",
     items: [
       {
-        item_id:        "PERG-ALU-3X4-ANTH",
-        item_name:      "D2C SHOPIFY Sundream 3x4m Anthracite",
-        item_category:  "Premium Products",
-        item_category2: "Aluminium",
-        item_variant:   "3x4m / Anthracite",
+        item_id:        "PRD-HV-2X3-SPRUCE",
+        item_name:      "Luxe Home Sauna 2x3m Spruce",
+        item_category:  "Home Wellness",
+        item_category2: "Spruce",
+        item_variant:   "2x3m / Spruce",
         price:          2940.34,  // Unit price ex-VAT
         quantity:       1
       }

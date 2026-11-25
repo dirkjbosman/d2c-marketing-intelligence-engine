@@ -1,4 +1,4 @@
-title: D2C SHOPIFY — Marketing Intelligence Control Tower
+title: Shopify D2C — Marketing Intelligence Control Tower
 source: d2c_shopify
 
 queries:
@@ -237,7 +237,7 @@ tabs:
 
             **The core question: are we actually profitable — or just busy?**
 
-            Platform ROAS (the number Google and Meta report) counts gross revenue before VAT, COGS, freight, and returns. For a D2C brand like D2C SHOPIFY with ~38% COGS and an 8% return rate, a channel showing 4.0x ROAS can still be loss-making. This tab replaces ROAS with three profit-first metrics:
+            Platform ROAS (the number Google and Meta report) counts gross revenue before VAT, COGS, freight, and returns. For a typical high-AOV D2C brand with ~38% COGS and an 8% return rate, a channel showing 4.0x ROAS can still be loss-making. This tab replaces ROAS with three profit-first metrics:
 
             | Metric | Full name | Formula | Break-even | What it tells you |
             |--------|-----------|---------|------------|-------------------|
@@ -283,7 +283,7 @@ tabs:
             Each line shows the week-on-week net marketing profit (CM2 minus all paid spend) for that market. A rising line means media efficiency is improving. A falling line means either spend is rising faster than revenue, or margins are compressing.
 
             **What to watch:**
-            - **DE (typically the highest absolute line)** — look for weeks where CM3 dips sharply. This almost always correlates with a Brand Search auction spike (competitors bidding on "D2C Shopify" brand terms), not an organic demand drop.
+            - **DE (typically the highest absolute line)** — look for weeks where CM3 dips sharply. This almost always correlates with a Brand Search auction spike (competitors bidding on our brand terms), not an organic demand drop.
             - **NO and SE** — these should trend upward as the Geo-Lift experiment (from Tab 2) reallocates budget from DE Brand Search into the Nordic growth mix.
             - **UK** — expect the flattest or most volatile line due to the Klarna approval rate issue suppressing checkout conversion (see Tab 3). Do not scale UK media spend until payment approval exceeds 85%.
 
@@ -315,7 +315,7 @@ tabs:
 
             **What the data shows:**
 
-            - **Google Brand (9.77x platform → 0.35x causal):** A 27x gap. Brand Search captures customers who were already going to buy — they searched "D2C SHOPIFY" because they had already decided. Cutting Brand Search spend by 50% would not reduce orders; it would redirect those customers through organic/direct. This is the single largest budget optimisation opportunity.
+            - **Google Brand (9.77x platform → 0.35x causal):** A 27x gap. Brand Search captures customers who were already going to buy — they searched our brand name because they had already decided. Cutting Brand Search spend by 50% would not reduce orders; it would redirect those customers through organic/direct. This is the single largest budget optimisation opportunity.
 
             - **Affiliates (7.79x platform → 0.17x causal):** A 46x gap. The affiliate network uses last-click attribution on voucher codes. Customers who were already in the checkout are clicking affiliate links to get a discount they would have converted without. Affiliates are cannibalising CM2, not generating it.
 
@@ -519,7 +519,7 @@ tabs:
             | **Daily Spend (EUR)** | Current daily ad spend driving demand for this SKU/market | Used to estimate orders/day |
             | **Action** | PAUSE / LOW STOCK / HEALTHY | PAUSE = stop ads now; LOW STOCK = prepare to pause |
 
-            > **SKU** = Stock Keeping Unit. Each SKU is a specific product variant — e.g. `PRD-HV-4X5-SILV` = aluminium premium product, 4×5m, silver colour.
+            > **SKU** = Stock Keeping Unit. Each SKU is a specific product variant — e.g. `PRD-HV-2X4-CEDAR` = cedar Luxe Home Sauna, 2×4m.
             >
             > **Lead Days** reflects estimated delivery time from the ERP system. For a premium product brand, lead time varies from 5 days (in-stock local hub) to 76 days (factory back-order from the manufacturer in China/Vietnam).
             >
@@ -534,12 +534,12 @@ tabs:
 
             **What the data shows:**
 
-            - **PRD-HV-4X5-SILV (4×5m silver aluminium premium product) is the highest-risk SKU** across multiple markets (UK: 76 days, BE: 70 days, ES: 70 days). This is the premium large-format SKU — it has the highest ASP and also the longest supply chain. It is currently on factory back-order.
+            - **PRD-HV-2X4-CEDAR (2×4m cedar Luxe Home Sauna) is the highest-risk SKU** across multiple markets (UK: 76 days, BE: 70 days, ES: 70 days). This is the premium large-format SKU — it has the highest ASP and also the longest supply chain. It is currently on factory back-order.
             - **UK is spending €751/day on a SKU with 76-day lead time and only 4 units in stock.** At typical D2C conversion rates, those 4 units will sell within 3–4 days at this spend level. Every order after that will face a >70-day wait — a near-certain return.
             - **BE is spending €1,671/day on the same SKU with 70-day lead time** — the highest spend-to-stock ratio in the table. This is the most urgent pause candidate.
             - **HEALTHY SKUs** (short lead time, adequate stock) are the ones to push media budget toward. Any market with lead days < 10 and stock > 50 units can absorb a media increase without supply chain risk.
 
             **Top 3 recommendations from this data:**
-            1. **Pause PRD-HV-4X5-SILV ads in UK and BE immediately** — 76 and 70-day lead times respectively with minimal stock. Redirect this budget (UK: €751/day, BE: €1,671/day = €2,422/day combined) to in-stock variants with lead times < 14 days.
+            1. **Pause PRD-HV-2X4-CEDAR ads in UK and BE immediately** — 76 and 70-day lead times respectively with minimal stock. Redirect this budget (UK: €751/day, BE: €1,671/day = €2,422/day combined) to in-stock variants with lead times < 14 days.
             2. **Set an automated guardrail alert in the ERP integration** — when any SKU in a market drops below 2 weeks of stock, the `rpt_inventory_media_guardrail` model should trigger a Slack notification to the market manager and the media team simultaneously, before the last unit sells.
-            3. **Prioritise the PRD-HV-4X5-SILV restock** in procurement planning — this is the highest-ASP SKU and multiple markets are constrained. Each week of stockout at current media spend rates costs approximately 7 × €2,422 = €17k in wasted media plus the downstream return cost.
+            3. **Prioritise the PRD-HV-2X4-CEDAR restock** in procurement planning — this is the highest-ASP SKU and multiple markets are constrained. Each week of stockout at current media spend rates costs approximately 7 × €2,422 = €17k in wasted media plus the downstream return cost.

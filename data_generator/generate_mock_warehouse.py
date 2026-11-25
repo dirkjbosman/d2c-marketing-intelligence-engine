@@ -1,5 +1,5 @@
 """
-Synthetic Data Generator — D2C SHOPIFY Marketing Intelligence Engine
+Synthetic Data Generator — D2C Marketing Intelligence Engine
 =================================================================
 Generates realistic mock CSV seeds for all 20 markets that tell specific,
 interview-ready stories when run through the dbt pipeline:
@@ -9,7 +9,7 @@ interview-ready stories when run through the dbt pipeline:
                     1 order injected with PII sent on denied consent → triggers GDPR error test.
 
   ECONOMICS STORY   Norway (NO) has lower MER (5.0x) than Germany (6.0x) but higher POAS
-                    (1.92x vs 1.45x) due to high-margin glass-wall upsells & low returns.
+                    (1.92x vs 1.45x) due to high-margin panoramic glass-door upgrades & low returns.
                     UK is unprofitable on POAS (0.91x) due to Brexit freight & Meta CPMs.
 
   FUNNEL STORY      DE Klarna payment-approval rate = 61% (high credit-rejection on €4k+ orders).
@@ -561,13 +561,13 @@ def generate_ingestion_logs() -> pd.DataFrame:
 # ══════════════════════════════════════════════════════════════════════════════
 def generate_erp_inventory() -> pd.DataFrame:
     skus = [
-        ("PRD-HV-3X4-ANTH", "Sundream 3x4m Anthracite", "Premium Products", 180, 7),
-        ("PRD-HV-4X5-ANTH", "Sundream 4x5m Anthracite", "Premium Products", 95, 10),
-        ("PRD-HV-3X4-SILV", "Sundream 3x4m Silver",    "Premium Products", 12, 42),  # LOW STOCK
-        ("PRD-HV-4X5-SILV", "Sundream 4x5m Silver",    "Premium Products", 8, 55),   # STOCKOUT + LONG LEAD
-        ("FURN-LOUNGE-5PC",   "Outdoor Lounge Set 5-piece",        "Garden_Furniture", 320, 5),
-        ("ACC-GLASS-3X4",     "Glass Side Wall 3x4m",              "Accessories", 450, 4),
-        ("ACC-HEATER-IR",     "Infrared Heater 2.5kW",             "Accessories", 680, 3),
+        ("PRD-HV-2X3-SPRUCE", "Luxe Home Sauna 2x3m Spruce",       "Home Wellness", 180, 7),
+        ("PRD-HV-2X4-THRMW",  "Luxe Home Sauna 2x4m Thermowood",  "Home Wellness", 95, 10),
+        ("PRD-HV-2X3-THRMW",  "Luxe Home Sauna 2x3m Thermowood",  "Home Wellness", 12, 42),  # LOW STOCK
+        ("PRD-HV-2X4-CEDAR",  "Luxe Home Sauna 2x4m Cedar",       "Home Wellness", 8, 55),   # STOCKOUT + LONG LEAD
+        ("ACC-BENCH-2P",      "Sauna Bench Set 2-person",          "Accessories",   450, 4),
+        ("ACC-HEATER-9KW",    "Electric Sauna Heater 9kW",         "Accessories",   680, 3),
+        ("ACC-GLASS-DOOR",    "Panoramic Glass Door",              "Accessories",   320, 5),
     ]
     rows = []
     for market in MARKETS:
@@ -591,7 +591,7 @@ def generate_erp_inventory() -> pd.DataFrame:
 # MAIN
 # ══════════════════════════════════════════════════════════════════════════════
 def main():
-    print("Generating D2C SHOPIFY mock warehouse data...")
+    print("Generating mock warehouse data...")
 
     print("  → Generating orders (may take ~20s)...")
     orders = generate_orders()

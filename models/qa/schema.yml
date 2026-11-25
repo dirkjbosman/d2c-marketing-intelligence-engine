@@ -4,7 +4,7 @@ models:
   - name: audit_tracking_integrity
     description: >
       Daily tracking health, CAPI EMQ completeness, hybrid deduplication status,
-      and GDPR Consent Mode v2 compliance audit across all 14 D2C SHOPIFY markets.
+      and GDPR Consent Mode v2 compliance audit across all 20 markets.
       Anchors on backend orders as ground truth; left-joins GA4 client-side and
       sGTM server-side streams to surface coverage gaps and consent violations.
     columns:

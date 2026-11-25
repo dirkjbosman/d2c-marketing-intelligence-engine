@@ -109,6 +109,6 @@ evals:
       - "POAS"
       - "ex-VAT"
       - "Norway"
-      - "glass wall"
+      - "panoramic glass-door"
     expected_recommendation: "Norway has higher POAS — prioritize budget increase there"
     failure_action: "Agent confused MER with POAS — verify semantic layer synonym resolution"

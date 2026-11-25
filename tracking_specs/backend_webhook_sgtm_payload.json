@@ -1,6 +1,6 @@
 {
   "_comment": "Section 1 — Authoritative Backend orders/paid Webhook Payload to sGTM",
-  "_note": "Sent from Shopify Flow / Cloud Function to https://sgtm.d2c_shopify.de/webhooks/purchase with X-SGTM-Auth-Token header.",
+  "_note": "Sent from Shopify Flow / Cloud Function to https://sgtm.yourdomain.com/webhooks/purchase with X-SGTM-Auth-Token header.",
   "_dedup": "event_id is shared with browser pixel (from checkout attribute _dedup_event_id). Meta/Google/TikTok deduplicate the duplicate browser hit via this shared key.",
 
   "event_name": "purchase",
@@ -50,13 +50,13 @@
     "tax_amount": 558.66,
     "shipping_amount": 149.00,
     "payment_method": "klarna_installments",
-    "coupon_code": "SPRING2026",
+    "coupon_code": "WELCOME10",
     "items": [
       {
-        "item_id": "PERG-ALU-3X4-ANTH",
-        "item_name": "D2C SHOPIFY Sundream 3x4m Anthracite",
-        "item_category": "Premium Products",
-        "item_variant": "3x4m / Anthracite",
+        "item_id": "PRD-HV-2X3-SPRUCE",
+        "item_name": "Luxe Home Sauna 2x3m Spruce",
+        "item_category": "Home Wellness",
+        "item_variant": "2x3m / Spruce",
         "price_ex_vat": 2940.34,
         "quantity": 1
       }

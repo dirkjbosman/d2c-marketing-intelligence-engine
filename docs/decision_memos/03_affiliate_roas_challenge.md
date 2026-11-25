@@ -21,7 +21,7 @@ Scaling Affiliates erodes CM2 margin by discounting orders that would have conve
 Affiliate networks (Awin, Impact, etc.) use **last-click attribution**. When a customer:
 
 1. Clicks a Google ad → browses → leaves
-2. Returns 3 days later → searches "D2C SHOPIFY discount code" → finds affiliate coupon
+2. Returns 3 days later → searches "our brand discount code" → finds affiliate coupon
 3. Uses voucher on checkout → Awin fires the affiliate pixel
 
 Awin attributes 100% of that €3,600 order to the affiliate, reporting 9.2x ROAS on €391 affiliate spend.

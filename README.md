@@ -131,7 +131,7 @@ Target: ≥ 92%  |  Warning: < 92%  |  Critical: < 80%
 ```
 Market   POAS    MER    CM3/week    Signal
 ──────────────────────────────────────────────────────────────────────────────
-NO       1.92x   4.1x   +€41k      SCALE — glass-wall ASP (Average Selling Price) drives high CM2/order;
+NO       1.92x   4.1x   +€41k      SCALE — panoramic glass-door upgrade ASP (Average Selling Price) drives high CM2/order;
                                    low return rate keeps freight drag minimal.
                                    iPOAS from Geo-Lift confirms 1.6x causal lift.
                                    → Recommendation: shift €19k/week from DE Brand
@@ -426,17 +426,17 @@ Guardrail fires when:
 SKU                Market  Units  Lead Time  Spend/Day  Weeks of   Guardrail
                                                          Stock      Status
 ──────────────────────────────────────────────────────────────────────────────────
-PRD-HV-4X5-SILV  DE        8    55 days    €920/day     0.4wk    PAUSE_OR_SHIFT_SPEND
+PRD-HV-2X4-CEDAR  DE        8    55 days    €920/day     0.4wk    PAUSE_OR_SHIFT_SPEND
                                                                     Root cause: 8 units at
                                                                     current sell-through =
                                                                     4 days of stock. 55-day
                                                                     lead time means no
                                                                     restock before stock-out.
                                                                     Action: shift €920/day
-                                                                    to PRD-HV-4X3-SILV
+                                                                    to PRD-HV-2X3-THRMW
                                                                     (same range, in stock).
 
-PRD-SD-3X4-ANTH  NO       64     6 days    €280/day    10.2wk    HEALTHY TO SCALE
+PRD-HV-2X3-SPRUCE NO       64     6 days    €280/day    10.2wk    HEALTHY TO SCALE
                                                                     Root cause: n/a —
                                                                     6-day lead time and
                                                                     10 weeks of cover.
@@ -606,7 +606,7 @@ The generator bakes in 10 intentional narratives so every query surfaces a real 
 | 6 | Affiliates 9.2x ROAS vs 0.31x causal iPOAS | `rpt_metric_reality_check` → voucher cannibalization |
 | 7 | DE Klarna payment approval 61% (UK benchmark: 88%) | `rpt_configurator_funnel_by_market` |
 | 8 | UK config-to-checkout 18% (DE benchmark: 38%) | `rpt_configurator_funnel_by_market` |
-| 9 | `PRD-HV-4X5-SILV`: 8 units stock, 55-day lead time | `rpt_inventory_media_guardrail` → PAUSE |
+| 9 | `PRD-HV-2X4-CEDAR`: 8 units stock, 55-day lead time | `rpt_inventory_media_guardrail` → PAUSE |
 | 10 | TikTok FR connector SLA breach | `audit_connector_freshness_sla` → BREACHED |
 
 ---

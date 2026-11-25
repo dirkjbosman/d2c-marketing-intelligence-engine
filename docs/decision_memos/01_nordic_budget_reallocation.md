@@ -27,7 +27,7 @@ Brand Search is our most efficient channel. It is not.
 | NO+SE Growth Mix ROAS | 3.8x | 1.84x causal iPOAS |
 
 **Why the gap?** Google Brand Search captures customers who were already going to buy
-(they searched for "D2C SHOPIFY" directly). Our SEO drives ~68% of those same clicks organically.
+(they searched for our brand name directly). Our SEO drives ~68% of those same clicks organically.
 The incremental revenue attributable purely to paid Brand clicks is minimal — we are paying for
 traffic that arrives anyway.
 

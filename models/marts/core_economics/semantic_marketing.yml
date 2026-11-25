@@ -7,7 +7,7 @@ version: 2
 semantic_models:
   - name: marketing_economics
     description: >
-      Certified daily marketing unit economics (ex-VAT, EUR) across all 14 D2C SHOPIFY markets,
+      Certified daily marketing unit economics (ex-VAT, EUR) across all 20 markets,
       product lines (Premium Products, Garden_Furniture, Accessories), B2C/B2B segments, and channels.
     model: ref('mart_daily_marketing_economics')
     defaults:
