@@ -23,7 +23,7 @@ WHAT RENDERS
 CHART DEFINITIONS (charts/control_tower_charts.yml)
 ────────────────────────────────────────────────────
   Tab 1 — Executive POAS:
-    • poas_heatmap_14_markets       — 14-market POAS heatmap (break-even = 1.0x)
+    • poas_heatmap_20_markets       — 20-market POAS heatmap (break-even = 1.0x)
     • cm3_weekly_waterfall          — Weekly CM3 profit by product category
     • mer_trend_all_markets         — Rolling MER trend with target reference lines
 

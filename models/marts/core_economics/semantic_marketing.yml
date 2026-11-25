@@ -201,7 +201,7 @@ saved_queries:
 
 exposures:
   - name: exec_14_market_cm3_control_tower
-    label: "14-Market Executive CM3 & POAS Control Tower (dbt Charts)"
+    label: "20-Market Executive CM3 & POAS Control Tower (dbt Charts)"
     type: dashboard
     maturity: high
     url: "charts/control_tower_charts.yml"

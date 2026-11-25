@@ -561,10 +561,10 @@ def generate_ingestion_logs() -> pd.DataFrame:
 # ══════════════════════════════════════════════════════════════════════════════
 def generate_erp_inventory() -> pd.DataFrame:
     skus = [
-        ("PERG-ALU-3X4-ANTH", "D2C SHOPIFY Sundream 3x4m Anthracite", "Premium Products", 180, 7),
-        ("PERG-ALU-4X5-ANTH", "D2C SHOPIFY Sundream 4x5m Anthracite", "Premium Products", 95, 10),
-        ("PERG-ALU-3X4-SILV", "D2C SHOPIFY Sundream 3x4m Silver",    "Premium Products", 12, 42),  # LOW STOCK
-        ("PERG-ALU-4X5-SILV", "D2C SHOPIFY Sundream 4x5m Silver",    "Premium Products", 8, 55),   # STOCKOUT + LONG LEAD
+        ("PRD-HV-3X4-ANTH", "Sundream 3x4m Anthracite", "Premium Products", 180, 7),
+        ("PRD-HV-4X5-ANTH", "Sundream 4x5m Anthracite", "Premium Products", 95, 10),
+        ("PRD-HV-3X4-SILV", "Sundream 3x4m Silver",    "Premium Products", 12, 42),  # LOW STOCK
+        ("PRD-HV-4X5-SILV", "Sundream 4x5m Silver",    "Premium Products", 8, 55),   # STOCKOUT + LONG LEAD
         ("FURN-LOUNGE-5PC",   "Outdoor Lounge Set 5-piece",        "Garden_Furniture", 320, 5),
         ("ACC-GLASS-3X4",     "Glass Side Wall 3x4m",              "Accessories", 450, 4),
         ("ACC-HEATER-IR",     "Infrared Heater 2.5kW",             "Accessories", 680, 3),
