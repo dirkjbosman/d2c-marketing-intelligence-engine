@@ -30,7 +30,7 @@ DB_PATH = Path(__file__).parent.parent / "target" / "d2c_shopify.duckdb"
 CERTIFIED_TOOLS = {
     "query_unit_economics_cm3": {
         "backing_model": "marts.mart_daily_marketing_economics",
-        "description": "Query MER, POAS, CM3, nCAC, Day-0 Payback across 14 markets.",
+        "description": "Query MER, POAS, CM3, nCAC, Day-0 Payback across 20 markets.",
         "required_filters": ["date_day"],
     },
     "query_daily_anomaly_diagnosis": {

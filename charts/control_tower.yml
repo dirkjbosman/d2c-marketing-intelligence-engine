@@ -266,7 +266,7 @@ tabs:
             **What the data shows:**
             - **CH leads at 6.56x POAS** — Swiss market has the highest ASP product mix, low return rate, and relatively low media competition. This is the benchmark to defend.
             - **DE is lowest at 1.98x** despite generating the most absolute CM3 (€1.6M). The gap between POAS and volume is explained by DE's brand search overspend — Google Brand alone runs at 9.77x platform ROAS but only 0.35x causal iPOAS (see Tab 2).
-            - **All 14 markets are above 1.0x POAS** in this dataset, which means no market is currently destroying margin at portfolio level — but channel-level POAS varies enormously within each market.
+            - **All 20 markets are above 1.0x POAS** in this dataset, which means no market is currently destroying margin at portfolio level — but channel-level POAS varies enormously within each market.
 
             **Why CM3 is negative in every market:** CM3 here sums the entire period (Jan–Oct 2026). These are negative because the model includes fixed channel overhead and market-entry investment costs. Week-on-week CM3 trend (chart below) is the signal to watch for trajectory.
 
@@ -417,7 +417,7 @@ tabs:
 
             > **Creative Format types in this dataset:** UGC = User-Generated Content (raw, authentic footage); 3DRENDER = photorealistic 3D product renders; STATIC = still image ad.
             >
-            > **Messaging Angles:** WEATHER = urgency tied to seasonal outdoor conditions; LUXURY = premium lifestyle positioning; DIY = self-installation and customisation; UPSELL = accessories and add-ons; LIFESTYLE = aspirational outdoor living scenes.
+            > **Messaging Angles:** WEATHER = urgency tied to seasonal peak conditions; LUXURY = premium lifestyle positioning; DIY = self-installation and customisation; UPSELL = accessories and add-ons; LIFESTYLE = aspirational lifestyle scenes.
 
         - thumbstop_bar
 

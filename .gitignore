@@ -275,3 +275,11 @@ assets/*.csv
 !assets/pipeline_architecture.png
 renders/
 .venv/
+
+# ── Local tooling & personal configs ─────────────────────────────────────────
+# These are local/session-specific and should never be published
+.user.yml
+.agents/
+.claude/
+*.bak
+charts/*.bak

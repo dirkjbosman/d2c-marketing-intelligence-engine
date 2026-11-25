@@ -1,5 +1,5 @@
 -- Section 5 — Connector & API Ingestion SLA Audit
--- Monitors all 9 marketing data connectors across 14 markets.
+-- Monitors all 9 marketing data connectors across 20 markets.
 -- Outputs are surfaced in the Streamlit Control Tower and trigger Slack alerts.
 {{
   config(materialized = 'table')

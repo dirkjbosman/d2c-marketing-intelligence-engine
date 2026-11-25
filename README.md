@@ -1,11 +1,11 @@
-# D2C Marketing Intelligence Engine
+# Shopify D2C Marketing Intelligence Engine
 
 [![CI Pipeline](https://github.com/shopify-d2c/d2c-marketing-intelligence-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/shopify-d2c/d2c-marketing-intelligence-engine/actions/workflows/ci.yml)
 ![dbt](https://img.shields.io/badge/dbt-1.8%2B-orange)
 ![DuckDB](https://img.shields.io/badge/DuckDB-1.0%2B-yellow)
 ![Python](https://img.shields.io/badge/Python-3.11-blue)
 
-End-to-end marketing analytics engine for a D2C outdoor living brand operating across 14 European markets.
+End-to-end marketing analytics engine for a D2C brand selling high-value items (€3,000–€6,000) on Shopify, operating across 20 European markets.
 Demonstrates the full data-to-decision stack across 7 analytical pillars: tracking QA, unit economics,
 causal incrementality, budget optimisation, creative intelligence, AI governance, and supply chain guardrails.
 
@@ -58,7 +58,7 @@ decision trigger, and recommendation are embedded directly alongside the data at
 
 > **Question answered:** "Can we trust our conversion numbers?"
 
-**Why this matters:** Every analysis in Pillars 2–7 is only as reliable as the conversion data it rests on. For a D2C brand using Klarna as the primary payment method, browser-side tracking fails silently: Klarna redirects users to an external payment domain and back, breaking the browser session and dropping GA4 purchase events. Safari's ITP (Intelligent Tracking Prevention) compounds the problem by restricting third-party cookies, causing additional event loss on iOS and MacOS devices — which represent a disproportionate share of a premium outdoor-living audience. The result is a measured conversion rate that is structurally lower than reality, leading to channel underfunding decisions based on phantom CPAs. This pillar installs a server-side recovery layer that makes the final capture rate auditable and trustworthy before any downstream metric is computed.
+**Why this matters:** Every analysis in Pillars 2–7 is only as reliable as the conversion data it rests on. For a D2C brand using Klarna as the primary payment method, browser-side tracking fails silently: Klarna redirects users to an external payment domain and back, breaking the browser session and dropping GA4 purchase events. Safari's ITP (Intelligent Tracking Prevention) compounds the problem by restricting third-party cookies, causing additional event loss on iOS and MacOS devices — which represent a disproportionate share of a premium high-value audience. The result is a measured conversion rate that is structurally lower than reality, leading to channel underfunding decisions based on phantom CPAs. This pillar installs a server-side recovery layer that makes the final capture rate auditable and trustworthy before any downstream metric is computed.
 
 **Formula:**
 ```
@@ -99,7 +99,7 @@ Target: ≥ 92%  |  Warning: < 92%  |  Critical: < 80%
 
 > **Question answered:** "Are we profitable by market, channel, and product — truly?"
 
-**Why this matters:** Platform ROAS (reported by Google/Meta) inflates profitability by 20–35% because it counts gross revenue before VAT, COGS, returns, and payment fees. For a D2C outdoor-living brand with ~38% COGS, €12 avg freight, and 8% return rate, a channel showing 4.0x ROAS can still be loss-making at contribution margin. This pillar replaces ROAS with a profit-first metric hierarchy grounded in the P&L.
+**Why this matters:** Platform ROAS (reported by Google/Meta) inflates profitability by 20–35% because it counts gross revenue before VAT, COGS, returns, and payment fees. For a D2C brand with ~38% COGS, €12 avg freight, and 8% return rate, a channel showing 4.0x ROAS can still be loss-making at contribution margin. This pillar replaces ROAS with a profit-first metric hierarchy grounded in the P&L.
 
 **Core metric hierarchy:**
 
@@ -107,7 +107,7 @@ Target: ≥ 92%  |  Warning: < 92%  |  Critical: < 80%
 |--------|-----------|---------|----------------------|------------------------------|----------------------|
 | **MER** | Marketing Efficiency Ratio | Net Revenue ex-VAT ÷ Total Paid Ad Spend | > 2.5x | At 2.5x MER the blended contribution margin covers media cost across the whole portfolio — below this the business is subsidising growth. Used as a portfolio health check only, never to allocate budgets by channel. | MER is blended across all channels including brand search, which inflates performance. A strong MER can mask a loss-making prospecting channel hidden behind cheap branded clicks. |
 | **POAS** | Profit on Ad Spend | CM2 ÷ Ad Spend | ≥ 1.0x | At exactly 1.0x every euro of ad spend generates exactly one euro of gross profit (CM2). Below 1.0x the channel destroys margin; above 1.0x it creates it. The primary channel-level decision metric. | CM2 deducts COGS (~38%), freight (~€12/order), payment processing fees (~1.8%), and return costs (~8% rate) from revenue before dividing by spend — giving a true economic signal where ROAS gives an accounting fiction. |
-| **nCAC** | New Customer Acquisition Cost (net) | Ad Spend ÷ New Customer Orders | < €500 | At €500 nCAC, a customer buying a €1,200 premium product at ~40% CM2 (€480 CM2) barely breaks even on first order. Above €500 the brand relies entirely on repeat purchase or LTV to justify the acquisition — risky for a high-AOV, low-frequency category. | ROAS counts returning buyers in the denominator, artificially lowering apparent cost. nCAC filters to first-time buyers only, isolating the true cost of growing the customer base. |
+| **nCAC** | New Customer Acquisition Cost (net) | Ad Spend ÷ New Customer Orders | < €500 | At €500 nCAC, a customer buying a €4,500 premium product at ~40% CM2 (€1,800 CM2) has strong first-order payback. Above €500 the brand relies entirely on repeat purchase or LTV to justify the acquisition — risky for a high-AOV, low-frequency category. | ROAS counts returning buyers in the denominator, artificially lowering apparent cost. nCAC filters to first-time buyers only, isolating the true cost of growing the customer base. |
 | **Day-0 Payback** | First-order payback ratio | New Customer CM2 ÷ Ad Spend on new customer campaigns | ≥ 1.0x | At 1.0x the gross profit from the first order alone covers what was spent to acquire the customer — meaning the business does not need to bet on future repeat purchases to recoup the investment. For high-AOV D2C (premium products, furniture) this is achievable and preferable to LTV-dependent models. | LTV-based ROAS justifications assume repurchase rates that are rarely validated. Day-0 payback is fully observable at transaction time and removes the assumption. |
 | **CM3** | Contribution Margin 3 (net marketing profit) | CM2 − All Paid Media Spend | > 0 (EUR) | CM3 > 0 means marketing investment is accretive to the P&L. CM3 < 0 means the marketing budget is burning more cash than the gross margin it generates — the channel or market should be paused regardless of ROAS. | The only metric that gives the CFO an answer in euros rather than a ratio — "did marketing make or lose money this week?" |
 
@@ -153,7 +153,7 @@ UK       0.87x   2.3x   −€12k      BELOW BREAK-EVEN — CM3 negative every w
 
 > **Question answered:** "What revenue would not exist without this channel?"
 
-**Why this matters:** Platform attribution (last-click or data-driven) overstates the value of channels that capture demand that already exists — most severely for Brand Search and Affiliates. A user who would have Googled "D2C SHOPIFY premium product" and purchased organically is still counted as a Google Brand Search conversion even if the ad did nothing. An affiliate who drops a voucher code into a user's cart 10 minutes before checkout is credited with a 9.2x ROAS conversion that would have happened anyway. Without a causal test, every euro cut from Brand Search looks like a revenue risk. With a causal test, cutting €23k/week from Brand Search shows near-zero revenue loss — because those buyers were coming regardless. This pillar is the analytical foundation for every budget reallocation decision in the engine.
+**Why this matters:** Platform attribution (last-click or data-driven) overstates the value of channels that capture demand that already exists — most severely for Brand Search and Affiliates. A user who would have searched for the brand's product and purchased organically is still counted as a Google Brand Search conversion even if the ad did nothing. An affiliate who drops a voucher code into a user's cart 10 minutes before checkout is credited with a 9.2x ROAS conversion that would have happened anyway. Without a causal test, every euro cut from Brand Search looks like a revenue risk. With a causal test, cutting €23k/week from Brand Search shows near-zero revenue loss — because those buyers were coming regardless. This pillar is the analytical foundation for every budget reallocation decision in the engine.
 
 **Three methods, matched to market size:**
 
@@ -400,13 +400,13 @@ Guardrail fires when:
 
 **Why 2-week buffer, not 1-week or 4-week:** At 1 week, a typical paid social campaign spike (2–3x normal weekly volume) depletes stock within the buffer period before operations can respond. At 4 weeks, the guardrail fires too early for most SKUs with normal warehouse replenishment, generating excessive false positives that reduce operational trust in the system. 2 weeks is the empirically validated D2C standard for fast-moving home category SKUs.
 
-**What a 55-day lead time means operationally:** Factory-direct high-value D2C products (aluminium extrusions, custom powder-coat finishes) are manufactured to order in batches. A 55-day lead time means: order placed today → factory production starts week 2 → manufacturing complete week 5 → sea freight week 7 → customs + local delivery week 8. During this 55-day window, every euro spent on advertising the out-of-stock SKU generates a lead or order that the business cannot honour within the customer's expected timeline. The campaign window for a seasonal outdoor product (spring/summer) may close before the stock even arrives.
+**What a 55-day lead time means operationally:** Factory-direct high-value D2C products (custom-manufactured components, bespoke finishes) are manufactured to order in batches. A 55-day lead time means: order placed today → factory production starts week 2 → manufacturing complete week 5 → sea freight week 7 → customs + local delivery week 8. During this 55-day window, every euro spent on advertising the out-of-stock SKU generates a lead or order that the business cannot honour within the customer's expected timeline. The campaign window for a high-value D2C product (peak season) may close before the stock even arrives.
 
 **Business risk of advertising undeliverable stock:**
 
 1. **Conversion loss:** customers who reach checkout and see a 6–8 week delivery estimate on a premium product they expected within 2 weeks will abandon. The CPA for completed checkouts rises as the abandonment rate climbs, making the channel appear less efficient when the problem is operations, not media.
 2. **Return rate spike:** customers who complete the purchase despite the delivery estimate often cancel or return when the actual timeline slips further. Each return costs ~€80–120 in reverse logistics and re-stocking, directly eroding CM2.
-3. **NPS damage:** a negative delivery experience from a €1,200+ purchase drives review scores down permanently. For a D2C brand where organic word-of-mouth and review scores are compounding brand equity assets, NPS damage is a long-term cost that does not appear in any weekly P&L.
+3. **NPS damage:** a negative delivery experience from a €3,000+ purchase drives review scores down permanently. For a D2C brand where organic word-of-mouth and review scores are compounding brand equity assets, NPS damage is a long-term cost that does not appear in any weekly P&L.
 
 **Live example from mock data:**
 ```
@@ -641,7 +641,7 @@ AI agents (MCP) query the same MetricFlow metrics as the charts — single sourc
 no BI tool licence, no synchronisation lag.
 
 **Why POAS instead of ROAS?**
-Platform ROAS uses gross GMV including VAT. For 14 markets with 0–25.5% VAT variance,
+Platform ROAS uses gross GMV including VAT. For 20 markets with 0–25.5% VAT variance,
 ROAS overstates true profitability by 20–35%. POAS uses CM2 (ex-VAT net revenue minus COGS,
 freight, payment fees, return penalties) and breaks even at exactly 1.0x.
 

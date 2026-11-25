@@ -1,7 +1,7 @@
 """
 Synthetic Data Generator — D2C SHOPIFY Marketing Intelligence Engine
 =================================================================
-Generates realistic mock CSV seeds for all 14 markets that tell specific,
+Generates realistic mock CSV seeds for all 20 markets that tell specific,
 interview-ready stories when run through the dbt pipeline:
 
   TRACKING STORY    25% of DE orders have no GA4 client hit (sGTM webhook recovers them).
@@ -91,7 +91,7 @@ def _net_rev(gross: float, vat: float) -> float:
 
 
 def _seasonal_index(d: date) -> float:
-    """Spring/summer peak for outdoor products."""
+    """Seasonal peak for high-value products."""
     day_of_year = d.timetuple().tm_yday
     return 0.6 + 0.8 * np.sin(np.pi * (day_of_year - 60) / 200) ** 2
 

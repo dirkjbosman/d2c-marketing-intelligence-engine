@@ -45,7 +45,7 @@ models:
 
   - name: audit_connector_freshness_sla
     description: >
-      Monitors ingestion SLA compliance for all 9 marketing data connectors across 14 markets.
+      Monitors ingestion SLA compliance for all 9 marketing data connectors across 20 markets.
       Flags CRITICAL_CONNECTOR_OFFLINE, SLA_BREACH_STALE_DATA, and WARNING_MISSING_MARKET_DATA.
     columns:
       - name: source_name

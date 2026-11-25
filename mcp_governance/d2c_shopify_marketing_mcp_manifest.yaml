@@ -19,7 +19,7 @@ runtime_guardrails:
     policy_column: "market_code"
     enforcement: "compile_time_user_claims"
     description: >
-      UK Country Manager only sees UK rows. HQ team sees all 14 markets.
+      UK Country Manager only sees UK rows. HQ team sees all 20 markets.
       Prevents cross-market margin leakage in natural-language query results.
 
   gdpr_pii_blocklist:
@@ -48,7 +48,7 @@ certified_mcp_tools:
     backing_model: "marts.mart_daily_marketing_economics"
     description: >
       Query certified daily MER, POAS, CM2, CM3 (EUR ex-VAT), nCAC, Day-0 Payback
-      across 14 markets, product lines, and channels. NEVER use raw ad platform tables.
+      across 20 markets, product lines, and channels. NEVER use raw ad platform tables.
     required_filters: ["date_day"]
     certified_metrics:
       - "mer (Marketing Efficiency Ratio)"

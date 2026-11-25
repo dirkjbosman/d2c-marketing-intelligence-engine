@@ -23,7 +23,7 @@ semantic_models:
           time_granularity: day
       - name: market_code
         type: categorical
-        description: "ISO-3166 country code across D2C SHOPIFY's 14 markets (DE, NO, SE, UK, FR, NL, BE, AT, CH, DK, FI, US, PL, ES)."
+        description: "ISO-3166 country code across D2C Shopify's 20 markets (DE, NO, SE, UK, FR, NL, BE, AT, CH, DK, FI, US, PL, ES)."
       - name: product_category
         type: categorical
         description: "Primary product line: Premium Products, Garden_Furniture, or Accessories."

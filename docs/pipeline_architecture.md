@@ -3,10 +3,10 @@
 ```mermaid
 flowchart TD
     subgraph RAW["Stage 1 — Raw Inputs (seeds/)"]
-        A1["Shopify Orders<br/>10k+ orders, 14 markets"]
+        A1["Shopify Orders<br/>10k+ orders, 20 markets"]
         A2["GA4 Browser Events<br/>25% DE loss injected"]
         A3["sGTM Server Webhook<br/>event_id mismatches"]
-        A4["Ad Spend Daily<br/>8 channels x 14 markets"]
+        A4["Ad Spend Daily<br/>8 channels x 20 markets"]
         A5["ERP Inventory<br/>SKU stock + lead times"]
         A6["CRM Holdout<br/>90/10 experiment split"]
     end
