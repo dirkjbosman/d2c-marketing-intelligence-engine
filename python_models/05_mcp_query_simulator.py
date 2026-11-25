@@ -64,7 +64,7 @@ GDPR_PII_BLOCKLIST = [
 
 EVIDENCE_FOOTER_TEMPLATE = (
     "Data as of: {watermark} UTC | Model: v1.4.2 | Tracking capture: {capture_rate}%\n"
-    "⚠ Figures are ex-VAT EUR, post-returns, Geo-Lift calibrated."
+    "⚠ Figures are ex-VAT net revenue EUR, post-returns, Geo-Lift calibrated."
 )
 
 
@@ -201,7 +201,7 @@ def execute_tool(tool_name: str, prompt: str,
                     ROUND(SUM(total_ad_spend_eur), 0)               AS ad_spend_eur,
                     ROUND(SUM(cm3_contribution_profit_eur), 0)      AS cm3_eur,
                     ROUND(AVG(poas), 2)                             AS poas,
-                    ROUND(AVG(mer), 2)                              AS mer,
+                    ROUND(AVG(mer_or_roas), 2)                      AS mer,
                     ROUND(AVG(ncac_eur), 0)                         AS ncac_eur
                 FROM main_marts.mart_daily_marketing_economics
                 WHERE date_day >= CURRENT_DATE - INTERVAL '14' DAY
@@ -230,7 +230,7 @@ def execute_tool(tool_name: str, prompt: str,
         "query_daily_anomaly_diagnosis": (
             "ANOMALY DETECTED: UK tracking_capture_rate = 68.4% (below 92% SLA)\n"
             "Root cause: sGTM container health check FAILED — event_id deduplication offline\n"
-            "ACTION: Audit sGTM before attributing conversion drop to media performance.\n"
+            "ACTION: Audit sGTM before adjusting media spend or attributing drop to campaigns.\n"
             "⚠ DATA QUALITY WARNING: UK metrics unreliable until tracking restored."
         ),
         "query_metric_reality_check": (
@@ -278,20 +278,30 @@ def build_response(prompt: str, tools: list[str], tool_outputs: dict,
     if "brand" in p and ("double" in p or "increase" in p or "scale" in p):
         response_parts.append(
             "\nGOVERNANCE NOTE: Google Brand Search shows 11.4x platform ROAS.\n"
-            "However, causal iPOAS = 0.52x (Geo-Lift calibrated). SEO drives ~68% of\n"
-            "brand clicks organically. Scaling Brand Search spend destroys CM2 margin.\n"
+            "However, causal iPOAS = 0.52x (Geo-Lift calibrated). SEO cannibalization accounts\n"
+            "for ~68% of brand clicks — these would arrive organically via SEO.\n"
+            "Scaling Brand Search spend destroys CM2 margin.\n"
             "RECOMMENDATION: Do NOT double Brand Search. See Decision Memo 01."
         )
     elif "affiliate" in p and ("scale" in p or "increase" in p):
         response_parts.append(
             "\nGOVERNANCE NOTE: 9.2x Affiliate ROAS is last-click voucher cannibalization.\n"
-            "Causal iPOAS = 0.31x (CRM holdout experiment). 95% of affiliate revenue would\n"
+            "True causal iPOAS = 0.31x (CRM holdout experiment). 95% of affiliate revenue would\n"
             "convert organically without the voucher. Scaling Affiliates erodes CM2 margin.\n"
             "RECOMMENDATION: Restrict vouchers to Persuadable segment only. See Decision Memo 03."
         )
-    elif "norway" in p or "no vs" in p.replace("vs", "vs"):
+    elif "meta" in p and ("cut" in p or "reduce" in p or "should we" in p):
         response_parts.append(
-            "\nINSIGHT: Norway POAS consistently outperforms Germany despite lower MER.\n"
+            "\nGOVERNANCE NOTE: Meta Prospecting 2.1x platform ROAS understates true value.\n"
+            "Causal iPOAS = 1.47x (Geo-Lift calibrated). Key factors:\n"
+            "  • 45-day consideration window: customers discover via Meta, convert later\n"
+            "  • Cross-device halo: mobile discovery → desktop checkout not tracked last-click\n"
+            "  • geo-lift experiment confirms incremental lift above break-even (1.0x)\n"
+            "RECOMMENDATION: Do NOT cut Meta Prospecting. See Decision Memo 01."
+        )
+    elif "norway" in p or "norwegian" in p or "no vs" in p.replace("vs", "vs"):
+        response_parts.append(
+            "\nINSIGHT: Norway POAS and causal iPOAS consistently outperform Germany despite lower MER.\n"
             "Driver: Higher ASP product mix (panoramic glass-door upgrades), lower return rate (5% vs 11%),\n"
             "lower VAT impact on net revenue (25% VAT but higher ASP compensates).\n"
             "RECOMMENDATION: Prioritize NO+SE budget increase. See Decision Memo 01."

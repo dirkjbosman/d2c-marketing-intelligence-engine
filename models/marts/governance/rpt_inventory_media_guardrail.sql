@@ -25,5 +25,5 @@ SELECT
     END AS supply_chain_media_action
 
 FROM {{ ref('stg_erp_inventory_by_hub') }} i
-WHERE i.product_category = 'Premium Products'
+WHERE i.product_category IN ('Premium Products', 'Home Wellness')
 ORDER BY i.daily_avg_spend_7d_eur DESC

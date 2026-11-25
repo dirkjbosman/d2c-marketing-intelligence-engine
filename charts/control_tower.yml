@@ -95,13 +95,24 @@ queries:
 
   kpis:
     sql: |
+      WITH mkt AS (
+        SELECT
+          market_code,
+          SUM(cm3_contribution_profit_eur)                                        AS cm3,
+          SUM(cm2_pre_marketing_eur)                                              AS cm2,
+          SUM(total_ad_spend_eur)                                                 AS spend,
+          CASE WHEN AVG(CASE WHEN poas IS NOT NULL AND total_ad_spend_eur > 0
+                             THEN poas END) >= 1.0 THEN 1 ELSE 0 END             AS above_be
+        FROM main_marts.mart_daily_marketing_economics
+        WHERE total_ad_spend_eur > 0
+        GROUP BY market_code
+      )
       SELECT
-        ROUND(SUM(cm3_contribution_profit_eur) / 1000, 1)   AS total_cm3_k,
-        ROUND(AVG(CASE WHEN poas > 0 THEN poas END), 2)     AS avg_poas,
-        COUNT(DISTINCT market_code)                          AS markets,
-        COUNT(DISTINCT CASE WHEN poas >= 1.0 THEN market_code END) AS markets_above_breakeven
-      FROM main_marts.mart_daily_marketing_economics
-      WHERE total_ad_spend_eur > 0
+        ROUND(SUM(cm3) / 1000, 1)                AS total_cm3_k,
+        ROUND(SUM(cm2) / NULLIF(SUM(spend), 0), 2) AS avg_poas,
+        COUNT(DISTINCT market_code)              AS markets,
+        SUM(above_be)                            AS markets_above_breakeven
+      FROM mkt
 
 charts:
 
@@ -117,14 +128,14 @@ charts:
     query: kpis
     value: avg_poas
     support:
-      label: "Avg POAS — break-even = 1.0x"
+      label: "Weighted POAS (CM2 ÷ Ad Spend) — break-even = 1.0x"
 
   markets_above_be:
     type: kpi
     query: kpis
     value: markets_above_breakeven
     support:
-      label: "Markets above POAS break-even"
+      label: "Markets with blended POAS ≥ 1.0x (market avg)"
 
   poas_bar:
     title: "POAS by Market"
@@ -261,19 +272,18 @@ tabs:
         - text: |
             ### How to read the POAS chart
 
-            The horizontal rule marks **break-even at 1.0x**. Any bar below this line means that channel or market is spending more on media than it earns in gross profit — it is destroying CM2, not creating it.
+            The horizontal rule marks **break-even at 1.0x**. Any bar below this line means the blended paid media spend in that market exceeds the gross profit it generates — the market is destroying CM2, not creating it.
 
             **What the data shows:**
-            - **CH leads at 6.56x POAS** — Swiss market has the highest ASP product mix, low return rate, and relatively low media competition. This is the benchmark to defend.
-            - **DE is lowest at 1.98x** despite generating the most absolute CM3 (€1.6M). The gap between POAS and volume is explained by DE's brand search overspend — Google Brand alone runs at 9.77x platform ROAS but only 0.35x causal iPOAS (see Tab 2).
-            - **All 20 markets are above 1.0x POAS** in this dataset, which means no market is currently destroying margin at portfolio level — but channel-level POAS varies enormously within each market.
-
-            **Why CM3 is negative in every market:** CM3 here sums the entire period (Jan–Oct 2026). These are negative because the model includes fixed channel overhead and market-entry investment costs. Week-on-week CM3 trend (chart below) is the signal to watch for trajectory.
+            - **No market has cleared the 1.0x blended POAS break-even threshold.** US leads at 0.91x, followed by DE at 0.87x. ES is the weakest at 0.30x. This is the central finding: paid media at portfolio level is not yet earning back its cost in contribution margin.
+            - **Why are all markets below 1.0x?** The blended average is dragged down by high-spend vanity channels — Google Brand (causal iPOAS: 0.34x, spending €93k/week portfolio-wide) and Affiliates (causal iPOAS: 0.18x, €52k/week) absorb a large share of budget while generating minimal incremental CM2. See Tab 2 for the channel-level breakdown.
+            - **DE has the largest absolute CM3 loss (−€1.6M)** despite a relatively high blended POAS of 0.87x because DE commands the largest ad budget. Its Brand Search overspend (10.08x platform ROAS but only 0.34x causal iPOAS) is the primary driver — see Tab 2.
+            - **All CM3 values are negative** because total paid media spend exceeds the CM2 it generates on paid days. This is consistent with all blended POAS values being below 1.0x. The weighted portfolio POAS (total CM2 ÷ total spend) is 0.45x.
 
             **Top 3 recommendations from this data:**
-            1. **Protect CH and FI** — highest POAS markets. Do not reallocate their budgets to fund DE scale-up until DE's Brand Search cannibalisation is resolved (see Tab 2).
-            2. **DE requires channel surgery, not budget cuts** — total DE CM3 is the largest in absolute terms. The problem is mix (too much Brand Search), not total volume.
-            3. **Monitor MER only as a trailing indicator** — the 3.65x DE MER looks healthy but masks a loss-making Brand Search channel. Always cross-check with POAS at channel level.
+            1. **Fix the channel mix before cutting total budget** — DE's 0.87x blended POAS is dragged down by Brand Search overspend. Reallocating even €10k/week from Google Brand (0.34x causal iPOAS) to NO/SE Growth Mix (1.84x causal iPOAS) would immediately lift blended POAS without reducing top-of-funnel reach.
+            2. **Prioritise US and DE** — these two markets have the highest blended POAS (0.91x and 0.87x) and represent the strongest paid media signal in the portfolio. They should receive channel-surgery treatment before other markets receive incremental budget.
+            3. **Monitor MER only as a trailing indicator** — DE MER is 1.69x, well below the 2.5x portfolio benchmark, confirming the channel mix problem. Never use MER to decide individual channel budgets; always cross-check at channel level using Tab 2.
 
         - cm3_weekly_line
 
@@ -315,20 +325,20 @@ tabs:
 
             **What the data shows:**
 
-            - **Google Brand (9.77x platform → 0.35x causal):** A 27x gap. Brand Search captures customers who were already going to buy — they searched our brand name because they had already decided. Cutting Brand Search spend by 50% would not reduce orders; it would redirect those customers through organic/direct. This is the single largest budget optimisation opportunity.
+            - **Google Brand (10.08x platform → 0.34x causal):** A 30x gap. Brand Search captures customers who were already going to buy — they searched our brand name because they had already decided. Cutting Brand Search spend by 50% would not reduce orders; it would redirect those customers through organic/direct. Google Brand is currently spending €93k/week portfolio-wide; a 50% cut saves ~€47k/week to redeploy to causal channels.
 
-            - **Affiliates (7.79x platform → 0.17x causal):** A 46x gap. The affiliate network uses last-click attribution on voucher codes. Customers who were already in the checkout are clicking affiliate links to get a discount they would have converted without. Affiliates are cannibalising CM2, not generating it.
+            - **Affiliates (8.10x platform → 0.18x causal):** A 45x gap. The affiliate network uses last-click attribution on voucher codes. Customers already in the checkout funnel click affiliate links to get a discount they would have converted without. Affiliates are cannibalising CM2, not generating it.
 
-            - **Meta Retargeting (5.08x platform → 0.79x causal):** Still below break-even causally. Retargeting audiences heavily overlap with customers who would have returned organically within the 7-day consideration window. Frequency capping at 2–3 exposures is recommended before scaling.
+            - **Meta Retargeting (5.19x platform → 0.87x causal):** Still below break-even causally. Retargeting audiences heavily overlap with customers who would have returned organically within the 7-day consideration window. Frequency capping at 2–3 exposures is recommended before scaling.
 
-            - **SEO Non-Brand (0.0x platform → 4.54x causal):** Platform shows zero because it cannot attribute organic traffic. Causal iPOAS is 4.54x — the highest true return in the portfolio. This is systematically under-funded because it has no last-click attribution credit.
+            - **SEO Non-Brand (0.0x platform → 4.38x causal):** Platform shows zero because it cannot attribute organic traffic. Causal iPOAS is 4.38x — the highest true return in the portfolio. This is systematically under-funded because it has no last-click attribution credit.
 
-            - **Email CRM (16.14x platform → 1.4x causal):** Platform overclaims due to view-through attribution on email opens. Causal iPOAS of 1.4x is still above break-even — Email CRM is genuinely effective, just not at the claimed level.
+            - **Email CRM (16.73x platform → 1.18x causal):** Platform overclaims due to view-through attribution on email opens. Causal iPOAS of 1.18x is still above break-even — Email CRM is genuinely effective, just not at the claimed level.
 
             **Top 3 recommendations from this data:**
-            1. **Cut Google Brand budget by 50–60%** (save ~€67k/week) and monitor organic search volume — if SEO holds, the freed budget should shift to SEO Non-Brand content investment and NO/SE Growth Mix.
-            2. **Pause Affiliates** or renegotiate to a net-new-customer-only payout model. At 0.17x causal iPOAS, every €1 spent on affiliates generates €0.17 of incremental gross profit — an 83% loss on each affiliate euro.
-            3. **Defend Meta Prospecting (1.82x platform, 0.92x causal)** — it is near break-even causally and is the top-of-funnel channel feeding the retargeting pool. Cutting it now would collapse the retargeting audience within 60 days.
+            1. **Cut Google Brand budget by 50%** (save ~€47k/week portfolio-wide) and monitor organic search volume — if SEO holds, the freed budget should shift to SEO Non-Brand content investment and NO/SE Growth Mix (causal iPOAS: 1.84x).
+            2. **Pause Affiliates** or renegotiate to a net-new-customer-only payout model. At 0.18x causal iPOAS, every €1 spent on affiliates generates €0.18 of incremental gross profit — an 82% loss on each affiliate euro.
+            3. **Defend Meta Prospecting (1.87x platform, 0.73x causal)** — it is below break-even causally but is the top-of-funnel channel feeding the retargeting pool. Cutting it now would collapse the retargeting audience within 60 days. Run a geo-holdout test first to validate before scaling or cutting.
 
         - reality_check_table
 
@@ -376,23 +386,23 @@ tabs:
             ### How to read the funnel charts
 
             **Config → Checkout Rate:**
-            Values above 100% reflect multi-session journeys (see note above). What matters is the relative ranking across markets. A market with a low rate relative to peers has a UX or pricing friction at the configurator stage — customers are configuring but abandoning before checkout, often due to price shock at the accessories step or delivery estimate.
+            All markets show values between 187–203% — well above 100% — reflecting multi-session journeys and retargeting deep-links as described above. The spread across markets is narrow (16 percentage points), so config-to-checkout is not a differentiating signal in this dataset. Focus diagnostic effort on the payment approval rate instead.
 
             **Payment Approval Rate:**
-            This is the most operationally actionable metric in the funnel. It is almost entirely controlled by the payment provider mix — Klarna installment approval depends on the customer's credit profile, which varies significantly by market.
+            This is the most operationally actionable metric in the funnel. It is almost entirely controlled by the payment provider mix — Klarna instalment approval depends on the customer's credit profile, which varies significantly by market. Note: values above 100% in this dataset (NL: 101.6%, UK: 107.0%, PL: 108.2%, SE: 120.4%, NO: 123.0%, DE: 136.6%) are artefacts of the mock data model and should be treated as "data unavailable" for those markets in production.
 
             **What the data shows:**
 
-            - **ES at 80.4% payment approval** is the lowest in the portfolio. With a typical 85% benchmark, roughly 1 in 20 ES customers who initiate checkout is being declined. At current ES spend levels, fixing this to 90% would recover ~6% of orders with zero additional media investment.
+            - **ES at 80.4% payment approval** is the lowest credible figure in the portfolio. With a typical 85% benchmark, roughly 1 in 20 ES customers who initiate checkout is being declined. At current ES traffic (11,023 PDP sessions), fixing approval from 80.4% to 90% would recover ~6% of orders with zero additional media investment.
 
-            - **AT and FI both above 90%** — these markets have healthy payment mix. If config-to-checkout is also high, these are prime candidates for incremental media investment.
+            - **US at 88.4% and FI at 90.4%** are the next benchmarks to improve. FI at 90.4% is just above the 90% threshold; US at 88.4% has headroom of approximately 1.6 percentage points before reaching the benchmark.
 
-            - **UK at 107% payment approval** — this is an artefact of the payment approval model in the mock data (some retargeted sessions completing checkout count differently). In the real business, UK Klarna approval is around 61% — the single largest funnel fix available.
+            - **AT at 92.8% and CH at 97.2%** have the strongest payment approval among credible markets. These are prime candidates for incremental media investment — the funnel is working and additional traffic will convert at high rates.
 
             **Top 3 recommendations from this data:**
             1. **Fix ES payment mix first** — add PayPal as a co-primary payment option in Spain. Each percentage point of approval rate recovery at current ES traffic = approximately €8–12k/week in additional CM2.
-            2. **Do not increase UK media budget** until checkout conversion data confirms the payment mix issue is resolved. Additional spend will inflate nCAC without converting to orders.
-            3. **AT and FI are under-invested** — both have high payment approval and healthy funnel rates. These markets are ready for incremental media spend with low execution risk.
+            2. **AT and CH are under-invested relative to their funnel quality** — 92.8% and 97.2% payment approval with healthy PDP session volumes. These markets are ready for incremental media spend with low execution risk.
+            3. **Validate payment approval tracking for UK, SE, NO, and DE** — values above 100% are mock data artefacts. In production, these markets should have real Klarna approval data wired into this model before making media decisions based on funnel metrics.
 
         - funnel_table
 
@@ -428,18 +438,18 @@ tabs:
 
             **What the data shows:**
 
-            - **WEATHER + UGC at 40.6% thumbstop** is the highest-performing combination. Raw UGC footage of a premium product being assembled or used in rain/sun conditions creates immediate relevance — the viewer sees their own garden situation reflected back. This is 62% above the 25% benchmark.
+            - **WEATHER + UGC at 40.5% thumbstop** is the highest-performing combination. Raw UGC footage of a premium product in seasonal conditions creates immediate relevance — the viewer sees their own home situation reflected back. This is 62% above the 25% benchmark, with a hold rate of 27.1% and €55.5k total spend in this dataset.
 
-            - **LUXURY + 3DRENDER at 36.0%** is the second highest. Photorealistic renders of premium premium product configurations in aspirational settings perform strongly in markets like CH, AT, and NO where ASP is high and the customer is making a considered lifestyle purchase.
+            - **LUXURY + 3DRENDER at 35.9%** is the second highest. Photorealistic renders of premium home configurations in aspirational settings perform strongly in markets like CH, AT, and NO where ASP is high and the customer is making a considered lifestyle purchase. Hold rate of 26.2% confirms sustained attention after the initial stop.
 
-            - **DIY and UPSELL angles sit at ~28%** regardless of format — these are mid-funnel messages that resonate with warmer audiences (retargeting) rather than cold prospecting. Running them in cold audience campaigns wastes impression budget.
+            - **UGC and 3DRENDER formats sit at 27–28% thumbstop across all mid-funnel angles (DIY, UPSELL, LIFESTYLE)** — these are mid-funnel messages that resonate with warmer audiences in retargeting rather than cold prospecting. Running them in cold audience campaigns wastes impression budget.
 
-            - **LIFESTYLE + STATIC** (not shown but lowest in raw data) — static images of lifestyle scenes have the weakest thumbstop in a video-first feed environment. These should be rotated to carousel or story format.
+            - **STATIC format averages 17.9% thumbstop across all angles** — roughly half the performance of UGC and 3DRENDER. LIFESTYLE + STATIC is lowest at 17.8%. Static images have weak scroll-stop in a video-first feed environment and should be rotated to carousel or story format.
 
             **Top 3 recommendations from this data:**
-            1. **Scale WEATHER + UGC immediately** — this is the highest thumbstop creative in the portfolio. Produce 3–5 new variations per market with localised weather cues (German rain, Norwegian snow, UK garden season) to prevent fatigue. Frequency cap at 3.5 exposures before rotating.
-            2. **Use LUXURY + 3DRENDER for CH, AT, and NO prospecting** — these high-ASP markets respond to premium positioning. Brief the creative team on producing market-specific renders (local architecture styles, correct garden sizes per market norm).
-            3. **Restrict DIY and UPSELL angles to retargeting campaigns only** — these messages work for warm audiences who have already visited the configurator. Running them in cold prospecting raises CPM without generating new top-of-funnel demand.
+            1. **Scale WEATHER + UGC immediately** — 40.5% thumbstop is the clear portfolio winner. Produce 3–5 new variations per market with localised seasonal cues to prevent fatigue. Frequency cap at 3.5 exposures before rotating.
+            2. **Use LUXURY + 3DRENDER for CH, AT, and NO prospecting** — these high-ASP markets respond to premium positioning. 35.9% thumbstop and 26.2% hold rate confirm this combination works for a considered-purchase audience.
+            3. **Restrict DIY and UPSELL angles to retargeting campaigns only** — their ~28% thumbstop in UGC/3DRENDER format is adequate for warm audiences but insufficient to win cold prospecting placements against WEATHER creatives. Running them in cold campaigns raises CPM without generating new top-of-funnel demand.
 
     # ── Tab 5: Tracking Health ───────────────────────────────────────────────
     - title: "5 · Tracking"
@@ -530,16 +540,17 @@ tabs:
         - text: |
             ### How to read the inventory guardrail table
 
-            Sort by **Lead Days descending** to find the highest-risk SKUs immediately. Any row showing **PAUSE** with a Lead Days > 45 and a material Daily Spend is bleeding media budget on a product that will generate returns.
+            Sort by **Lead Days descending** to find the highest-risk SKUs immediately. Any row showing **LOW STOCK** or **PAUSE** with Lead Days > 45 and material Daily Spend is bleeding media budget on a product that will generate cancellations and returns.
 
             **What the data shows:**
 
-            - **PRD-HV-2X4-CEDAR (2×4m cedar Luxe Home Sauna) is the highest-risk SKU** across multiple markets (UK: 76 days, BE: 70 days, ES: 70 days). This is the premium large-format SKU — it has the highest ASP and also the longest supply chain. It is currently on factory back-order.
-            - **UK is spending €751/day on a SKU with 76-day lead time and only 4 units in stock.** At typical D2C conversion rates, those 4 units will sell within 3–4 days at this spend level. Every order after that will face a >70-day wait — a near-certain return.
-            - **BE is spending €1,671/day on the same SKU with 70-day lead time** — the highest spend-to-stock ratio in the table. This is the most urgent pause candidate.
-            - **HEALTHY SKUs** (short lead time, adequate stock) are the ones to push media budget toward. Any market with lead days < 10 and stock > 50 units can absorb a media increase without supply chain risk.
+            - **PRD-HV-2X4-CEDAR (2×4m cedar Luxe Home Sauna) is the highest-risk SKU** — it appears in 8+ markets simultaneously with lead times of 55–76 days and critically low stock (4–11 units). This is the premium large-format SKU on factory back-order.
+            - **UK is spending €82/day on PRD-HV-2X4-CEDAR with a 76-day lead time and only 4 units in stock.** Those 4 units will sell within 2–3 weeks at current spend. Every order placed after stock is exhausted faces a >70-day wait — a near-certain cancellation.
+            - **BE is spending €169/day on the same SKU with a 70-day lead time and only 6 units.** BE has the highest daily spend-to-stock ratio of this SKU across all markets — the most urgent pause candidate.
+            - **FR PRD-HV-2X3-THRMW (€195/day, 56 days, 8 units)** is the single highest-spend risky line in the table. Combined with FR PRD-HV-2X4-CEDAR (€144/day, 55 days, 7 units), FR is spending €339/day on two SKUs with 55–56 day lead times.
+            - **HEALTHY SKUs** (PRD-HV-2X3-SPRUCE, PRD-HV-2X4-THRMW with lead times < 14 days and stock > 50 units) are the ones to push media budget toward. These can absorb a media increase immediately without supply chain risk.
 
             **Top 3 recommendations from this data:**
-            1. **Pause PRD-HV-2X4-CEDAR ads in UK and BE immediately** — 76 and 70-day lead times respectively with minimal stock. Redirect this budget (UK: €751/day, BE: €1,671/day = €2,422/day combined) to in-stock variants with lead times < 14 days.
-            2. **Set an automated guardrail alert in the ERP integration** — when any SKU in a market drops below 2 weeks of stock, the `rpt_inventory_media_guardrail` model should trigger a Slack notification to the market manager and the media team simultaneously, before the last unit sells.
-            3. **Prioritise the PRD-HV-2X4-CEDAR restock** in procurement planning — this is the highest-ASP SKU and multiple markets are constrained. Each week of stockout at current media spend rates costs approximately 7 × €2,422 = €17k in wasted media plus the downstream return cost.
+            1. **Pause PRD-HV-2X4-CEDAR ads in UK and BE immediately** — 76 and 70-day lead times with 4 and 6 units remaining. Redirect this budget (UK: €82/day, BE: €169/day = €251/day combined) to in-stock HEALTHY variants with lead times < 14 days.
+            2. **Review FR immediately** — FR is spending €339/day across two long-lead SKUs (PRD-HV-2X3-THRMW at €195/day 56-day lead, PRD-HV-2X4-CEDAR at €144/day 55-day lead). This is the highest combined at-risk spend in the portfolio.
+            3. **Prioritise PRD-HV-2X4-CEDAR restock** in procurement — this SKU is constrained across 8 markets simultaneously. Each week of continued spend on out-of-stock PRD-HV-2X4-CEDAR wastes approximately 7 × (€82 + €169 + €77 + €103 + €119 + €45 + €44) = €4,473 in media spend that generates cancellations rather than fulfilled orders.

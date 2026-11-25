@@ -6,7 +6,7 @@
   config(materialized = 'table')
 }}
 
-WITH premium product_buyers AS (
+WITH product_buyers AS (
     SELECT
         customer_id,
         market_code,
@@ -14,7 +14,7 @@ WITH premium product_buyers AS (
         CASE WHEN ABS(hash(customer_id)) % 10 = 0 THEN 'holdout_10pct'
              ELSE 'treatment_90pct' END AS crm_experiment_cohort,
         MIN(net_revenue_ex_vat_eur) AS first_product_net_value_eur,
-        MIN(created_at) AS first_premium product_delivered_at,
+        MIN(created_at) AS first_product_delivered_at,
         SUM(CASE WHEN stitched_channel_group LIKE '%Configurator%'
                  OR checkout_last_non_direct_medium = 'configurator' THEN 1 ELSE 0 END) AS configurator_revisit_count_30d
     FROM {{ ref('fct_orders') }}
@@ -36,9 +36,9 @@ accessory_orders_90d AS (
             END
         ) AS addon_cm2_eur
     FROM {{ ref('fct_orders') }} o
-    JOIN premium product_buyers p ON o.customer_id = p.customer_id
+    JOIN product_buyers p ON o.customer_id = p.customer_id
     WHERE o.primary_product_category = 'Accessories'
-      AND CAST(o.created_at AS DATE) - CAST(p.first_premium product_delivered_at AS DATE) BETWEEN 1 AND 90
+      AND CAST(o.created_at AS DATE) - CAST(p.first_product_delivered_at AS DATE) BETWEEN 1 AND 90
     GROUP BY 1
 ),
 
@@ -56,12 +56,12 @@ SELECT
     p.market_code,
     p.crm_experiment_cohort,
     p.first_product_net_value_eur,
-    COALESCE(DATE_DIFF('day', CAST(p.first_premium product_delivered_at AS DATE), CURRENT_DATE), 60) AS days_since_delivery,
+    COALESCE(DATE_DIFF('day', CAST(p.first_product_delivered_at AS DATE), CURRENT_DATE), 60) AS days_since_delivery,
     COALESCE(p.configurator_revisit_count_30d, 0) AS configurator_revisit_count_30d,
     COALESCE(w.local_avg_temp_celsius, 18.0) AS local_avg_temp_celsius,
     COALESCE(a.addon_orders, 0) AS addon_orders,
     COALESCE(a.addon_cm2_eur, 0.0) AS realized_addon_cm2_eur
 
-FROM premium product_buyers p
+FROM product_buyers p
 LEFT JOIN accessory_orders_90d a ON p.customer_id = a.customer_id
 LEFT JOIN weather_at_delivery w ON p.market_code = w.geo_unit_id
