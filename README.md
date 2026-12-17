@@ -1,6 +1,5 @@
 # Shopify D2C Marketing Intelligence Engine
 
-[![CI Pipeline](https://github.com/shopify-d2c/d2c-marketing-intelligence-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/shopify-d2c/d2c-marketing-intelligence-engine/actions/workflows/ci.yml)
 ![dbt](https://img.shields.io/badge/dbt-1.8%2B-orange)
 ![DuckDB](https://img.shields.io/badge/DuckDB-1.0%2B-yellow)
 ![Python](https://img.shields.io/badge/Python-3.11-blue)
